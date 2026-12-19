@@ -1,8 +1,10 @@
-# EnergyPulse (Java + Spring Boot)
+# EnergyPulse: Smart Meter Energy Analytics
+
+**Mini project · Java and Spring Boot · Bhuvan P**
 
 Household smart-meter analytics and forecasting: when a home uses power, what it costs, and how much it will use at any date and hour.
 
-This is the Java and Spring Boot version of EnergyPulse, built one piece a day. See [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md) for the plan and [docs/LOG.md](docs/LOG.md) for progress.
+Built one piece a day, following a Java backend learning roadmap. See [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md) for the plan and [docs/LOG.md](docs/LOG.md) for progress.
 
 ## Run it
 
