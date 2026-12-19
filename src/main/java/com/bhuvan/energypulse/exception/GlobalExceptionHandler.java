@@ -1,4 +1,4 @@
-package com.bhuvan.energypulse.common;
+package com.bhuvan.energypulse.exception;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -10,16 +10,20 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-import com.bhuvan.energypulse.home.HomeNotFoundException;
+import com.bhuvan.energypulse.dto.ApiError;
 
 /**
- * Turns exceptions thrown anywhere in a controller into clear JSON errors, so
- * no controller needs its own try/catch.
+ * Turns exceptions thrown in the JSON API controllers into clear JSON errors,
+ * so no controller needs its own try/catch.
+ *
+ * annotations = RestController.class limits it to @RestController classes;
+ * the web pages (HomePageController) show errors on the page instead.
  */
-@RestControllerAdvice
+@RestControllerAdvice(annotations = RestController.class)
 public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);

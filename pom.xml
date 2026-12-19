@@ -27,6 +27,11 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc</artifactId>
         </dependency>
+        <!-- Thymeleaf: Java fills in the HTML pages on the server -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-thymeleaf</artifactId>
+        </dependency>
         <!-- @Valid, @NotBlank, @Size on request DTOs -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

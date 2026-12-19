@@ -8,6 +8,8 @@ Your roadmap keeps **25 Dec – 31 Jan for exams**. If you build during that tim
 
 ---
 
+**Code layout and frontend rule for every day:** put each class in its layer folder (`controller/`, `service/`, `repository/`, `model/`, `dto/`, `exception/`, `config/`). Pages are Thymeleaf templates in `src/main/resources/templates/` with CSS in `static/css/`, made by Java controllers. No JavaScript.
+
 ## Phase A: First Spring Boot API (roadmap Steps 2–7)
 
 | Day | Build | Roadmap topic | Watch / read | Done when |
@@ -17,7 +19,7 @@ Your roadmap keeps **25 Dec – 31 Jan for exams**. If you build during that tim
 | 3 | `GET /api/homes/{id}/overview`: average kW for each hour, busiest and quietest hour, using **streams** and `Collectors.groupingBy` | Step 2 lambdas, streams, collectors | Telusko (streams) · Coding with John (lambdas) | Write it once with loops and once with streams; both give the same answer in a test |
 | 4 | Overview part 2: monthly averages, weekday vs weekend, daily kWh, demand levels (median and 90th percentile) | Step 1 `Comparator`, `TreeMap` vs `HashMap` | Telusko (collections) · Defog Tech (HashMap internals) | A home with readings only on weekdays gives no weekend average instead of crashing |
 | 5 | **CSV upload**: `POST /api/homes/{id}/readings/upload` with `MultipartFile`; parse `Timestamp,Power_kW`, `Date;Time;Global_active_power` and watts; custom `InvalidCsvException` | Step 2 file I/O, try-with-resources, checked vs unchecked exceptions | Coding with John (exceptions, file I/O) | Upload `samples/example_flat_15min.csv`; a bad file gets a 400 saying which line and what to fix |
-| 6 | Serve the existing website from `src/main/resources/static`; point its fetch calls at the Java API; logging and `application-dev.properties` profile | Step 7 logging, profiles | Amigoscode (profiles) | The clock and overview page work on http://localhost:8080 against the Java backend |
+| 6 | Home detail page in Thymeleaf (`templates/home.html`): the day-clock and overview built from the Java model, styled in CSS, no JavaScript; logging and `application-dev.properties` profile | Step 7 logging, profiles | Amigoscode (profiles) · spring.io "Serving Web Content with Spring MVC" | The home page at http://localhost:8080 shows a home's daily pattern, rendered by Java |
 | 7 | Large uploads processed in the background with `ExecutorService` / `CompletableFuture`; `GET .../upload/{jobId}` shows progress | Step 3 threads, `synchronized`, executors | Defog Tech · Java Brains (concurrency) | Two uploads at once both finish; a test shows the race you prevented |
 
 ## Phase B: PostgreSQL + JPA (roadmap Steps 8–10)

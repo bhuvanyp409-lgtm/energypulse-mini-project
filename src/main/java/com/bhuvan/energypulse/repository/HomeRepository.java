@@ -1,7 +1,9 @@
-package com.bhuvan.energypulse.home;
+package com.bhuvan.energypulse.repository;
 
 import java.util.List;
 import java.util.Optional;
+
+import com.bhuvan.energypulse.model.Home;
 
 /**
  * Where homes are stored. The service depends on this interface, not on a

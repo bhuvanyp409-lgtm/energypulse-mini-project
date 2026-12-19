@@ -1,4 +1,4 @@
-package com.bhuvan.energypulse.common;
+package com.bhuvan.energypulse.config;
 
 import java.time.Clock;
 

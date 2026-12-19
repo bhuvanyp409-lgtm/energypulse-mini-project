@@ -1,4 +1,4 @@
-package com.bhuvan.energypulse.home;
+package com.bhuvan.energypulse.model;
 
 import java.time.Instant;
 import java.util.Objects;

@@ -14,11 +14,19 @@ Needs Java 17 or newer and Maven.
 mvn spring-boot:run
 ```
 
-The API runs at http://localhost:8080.
+Open http://localhost:8080 for the website. The JSON API is under `/api`.
 
 ```bash
 mvn test
 ```
+
+## Web pages
+
+Built in Java with Spring MVC and Thymeleaf, styled with plain CSS. There's no JavaScript: forms post to a Java controller, which renders the page again.
+
+| Page | What it does |
+|---|---|
+| `/` | List your homes, add one, delete one |
 
 ## API so far
 
@@ -39,18 +47,54 @@ Errors always look like this:
 ## How it's built
 
 ```
-controller  →  service  →  repository
-(HTTP, JSON,   (rules)     (storage; in memory for now,
- validation)                PostgreSQL + JPA later)
+browser ──► controller ──► service ──► repository
+            (HTTP, pages,   (rules)     (storage; in memory for now,
+             JSON, @Valid)               PostgreSQL + JPA from Day 8)
 ```
 
-- `home/HomeController`: REST endpoints; `@Valid` checks request bodies.
-- `home/HomeService`: business rules; gets its repository through constructor injection.
-- `home/HomeRepository`: an interface, so storage can change without touching the service.
-- `home/InMemoryHomeRepository`: `ConcurrentHashMap` + `AtomicLong`, safe when requests arrive on several threads.
-- `home/dto/`: request and response records, separate from the `Home` class.
-- `common/GlobalExceptionHandler`: turns exceptions into consistent JSON errors.
+## Project structure
+
+```
+energypulse-java/
+├── pom.xml                         Maven: dependencies and build
+├── src/main/java/com/bhuvan/energypulse/
+│   ├── EnergyPulseApplication.java Starts the app
+│   ├── controller/                 Receives requests
+│   │   ├── HomeController.java         JSON API: /api/homes
+│   │   └── HomePageController.java     Web pages: /, /homes
+│   ├── service/                    Business rules
+│   │   └── HomeService.java
+│   ├── repository/                 Stores and loads data
+│   │   ├── HomeRepository.java         Interface
+│   │   └── InMemoryHomeRepository.java ConcurrentHashMap + AtomicLong
+│   ├── model/                      The app's own data classes
+│   │   └── Home.java
+│   ├── dto/                        Shapes of data going in and out
+│   │   ├── HomeRequest.java            JSON in
+│   │   ├── HomeResponse.java           JSON out
+│   │   ├── HomeForm.java               Web form in
+│   │   └── ApiError.java               JSON error out
+│   ├── exception/                  Errors and how they're reported
+│   │   ├── HomeNotFoundException.java
+│   │   └── GlobalExceptionHandler.java
+│   └── config/                     Beans Spring should create
+│       └── TimeConfig.java             The Clock
+├── src/main/resources/
+│   ├── application.properties      Settings
+│   ├── templates/                  HTML pages (Thymeleaf)
+│   │   └── homes.html
+│   └── static/css/style.css        Styles
+├── src/test/java/com/bhuvan/energypulse/
+│   ├── controller/                 MockMvc tests for the API and pages
+│   └── service/                    Plain unit tests
+├── docs/
+│   ├── BUILD_PLAN.md               What gets built each day
+│   └── LOG.md                      What was built and learned each day
+└── samples/                        Example meter data (CSV)
+```
+
+New features follow the same folders: a `Reading` feature adds `controller/ReadingController.java`, `service/ReadingService.java`, `model/Reading.java` and so on.
 
 ## Tech
 
-Java 17, Spring Boot 4.2, Maven, Bean Validation, JUnit 5, AssertJ, MockMvc.
+Java 17, Spring Boot 4.2, Spring MVC, Thymeleaf, HTML and CSS, Maven, Bean Validation, JUnit 5, AssertJ, MockMvc.

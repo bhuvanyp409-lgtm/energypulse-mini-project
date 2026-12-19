@@ -1,8 +1,8 @@
-package com.bhuvan.energypulse.home.dto;
+package com.bhuvan.energypulse.dto;
 
 import java.time.Instant;
 
-import com.bhuvan.energypulse.home.Home;
+import com.bhuvan.energypulse.model.Home;
 
 /**
  * What the API sends back. Keeping it separate from Home means we can change

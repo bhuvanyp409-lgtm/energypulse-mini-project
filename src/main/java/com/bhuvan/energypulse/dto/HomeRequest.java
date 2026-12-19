@@ -1,4 +1,4 @@
-package com.bhuvan.energypulse.home.dto;
+package com.bhuvan.energypulse.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<!-- Thymeleaf template. Spring fills in every th:* attribute on the server
+     using the model from HomePageController, then sends plain HTML. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EnergyPulse: your homes</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" th:href="@{/}">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="16" cy="16" r="4.5" fill="#F2B530"/></svg>
+      EnergyPulse
+    </a>
+  </header>
+
+  <main class="page">
+    <section>
+      <h1>Your homes</h1>
+      <p class="lead">Add a home to start tracking its electricity use.</p>
+
+      <p class="notice" th:if="${message}" th:text="${message}" role="status"></p>
+      <p class="error" th:if="${error}" th:text="${error}" role="alert"></p>
+
+      <form class="add-form" th:action="@{/homes}" th:object="${homeForm}" method="post" novalidate>
+        <label><span>Home name</span>
+          <input type="text" th:field="*{name}" maxlength="80" placeholder="e.g. My flat"
+                 th:classappend="${#fields.hasErrors('name')} ? 'invalid'">
+          <span class="field-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></span>
+        </label>
+        <label><span>City <span class="optional">(optional)</span></span>
+          <input type="text" th:field="*{city}" maxlength="80" placeholder="e.g. Bengaluru"
+                 th:classappend="${#fields.hasErrors('city')} ? 'invalid'">
+          <span class="field-error" th:if="${#fields.hasErrors('city')}" th:errors="*{city}"></span>
+        </label>
+        <button type="submit">Add home</button>
+      </form>
+    </section>
+
+    <section>
+      <ul class="home-list" th:unless="${#lists.isEmpty(homes)}">
+        <li th:each="home : ${homes}">
+          <div>
+            <strong th:text="${home.name}">Home name</strong>
+            <span th:text="${home.city != null ? home.city : 'No city added'}">City</span>
+          </div>
+          <form th:action="@{/homes/{id}/delete(id=${home.id})}" method="post">
+            <button type="submit" class="link-button">Delete</button>
+          </form>
+        </li>
+      </ul>
+      <p class="empty" th:if="${#lists.isEmpty(homes)}">No homes yet. Add your first one above.</p>
+    </section>
+  </main>
+</body>
+</html>

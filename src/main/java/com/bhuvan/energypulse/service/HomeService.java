@@ -1,11 +1,14 @@
-package com.bhuvan.energypulse.home;
+package com.bhuvan.energypulse.service;
 
 import java.util.List;
 
 import org.springframework.stereotype.Service;
 
-import com.bhuvan.energypulse.home.dto.HomeRequest;
-import com.bhuvan.energypulse.home.dto.HomeResponse;
+import com.bhuvan.energypulse.dto.HomeRequest;
+import com.bhuvan.energypulse.dto.HomeResponse;
+import com.bhuvan.energypulse.exception.HomeNotFoundException;
+import com.bhuvan.energypulse.model.Home;
+import com.bhuvan.energypulse.repository.HomeRepository;
 
 /**
  * Business rules for homes. The controller only handles HTTP; the repository

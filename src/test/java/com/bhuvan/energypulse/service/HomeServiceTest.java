@@ -1,4 +1,4 @@
-package com.bhuvan.energypulse.home;
+package com.bhuvan.energypulse.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -10,8 +10,10 @@ import java.time.ZoneOffset;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import com.bhuvan.energypulse.home.dto.HomeRequest;
-import com.bhuvan.energypulse.home.dto.HomeResponse;
+import com.bhuvan.energypulse.dto.HomeRequest;
+import com.bhuvan.energypulse.dto.HomeResponse;
+import com.bhuvan.energypulse.exception.HomeNotFoundException;
+import com.bhuvan.energypulse.repository.InMemoryHomeRepository;
 
 /** Plain unit tests: no Spring, just the service and a real in-memory repository. */
 class HomeServiceTest {

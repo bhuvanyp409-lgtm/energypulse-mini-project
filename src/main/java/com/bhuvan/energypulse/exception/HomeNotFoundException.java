@@ -1,4 +1,4 @@
-package com.bhuvan.energypulse.home;
+package com.bhuvan.energypulse.exception;
 
 /**
  * Unchecked (extends RuntimeException) because a missing home is something the

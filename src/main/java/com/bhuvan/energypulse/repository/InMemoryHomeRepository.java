@@ -1,4 +1,4 @@
-package com.bhuvan.energypulse.home;
+package com.bhuvan.energypulse.repository;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -10,6 +10,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 import org.springframework.stereotype.Repository;
+
+import com.bhuvan.energypulse.model.Home;
 
 /**
  * Keeps homes in memory until we add PostgreSQL.

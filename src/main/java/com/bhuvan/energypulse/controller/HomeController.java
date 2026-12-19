@@ -1,4 +1,4 @@
-package com.bhuvan.energypulse.home;
+package com.bhuvan.energypulse.controller;
 
 import java.net.URI;
 import java.util.List;
@@ -13,10 +13,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.bhuvan.energypulse.home.dto.HomeRequest;
-import com.bhuvan.energypulse.home.dto.HomeResponse;
-
 import jakarta.validation.Valid;
+
+import com.bhuvan.energypulse.dto.HomeRequest;
+import com.bhuvan.energypulse.dto.HomeResponse;
+import com.bhuvan.energypulse.service.HomeService;
 
 /**
  * HTTP layer for homes.

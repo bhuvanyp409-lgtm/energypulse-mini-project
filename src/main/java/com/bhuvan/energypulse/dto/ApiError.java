@@ -1,4 +1,4 @@
-package com.bhuvan.energypulse.common;
+package com.bhuvan.energypulse.dto;
 
 import java.util.Map;
 
