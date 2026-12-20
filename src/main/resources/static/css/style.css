@@ -72,3 +72,18 @@ button:hover { background: #24305A; }
 input.invalid { border-color: var(--alert); }
 .add-form label { align-self: flex-start; }
 .add-form button { align-self: flex-start; margin-top: 1.85rem; }
+
+/* links and row actions */
+a { color: var(--dusk); }
+.row-actions { display: flex; align-items: center; gap: 1.25rem; }
+.back { margin: 0 0 1rem; }
+h2 { font-size: 1.4rem; margin: 0 0 0.75rem; }
+
+/* readings page */
+.filter-form { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; margin-bottom: 1rem; }
+.filter-form label { display: flex; flex-direction: column; gap: 0.35rem; font-weight: 600; font-size: 0.95rem; }
+.readings { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.readings th, .readings td { padding: 0.55rem 1rem; text-align: left; border-bottom: 1px solid var(--line); }
+.readings th { background: var(--page); font-size: 0.9rem; color: var(--ink-soft); }
+.readings .num { text-align: right; font-variant-numeric: tabular-nums; }
+.note { color: var(--ink-soft); font-size: 0.95rem; }

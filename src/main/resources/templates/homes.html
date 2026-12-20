@@ -46,9 +46,12 @@
             <strong th:text="${home.name}">Home name</strong>
             <span th:text="${home.city != null ? home.city : 'No city added'}">City</span>
           </div>
-          <form th:action="@{/homes/{id}/delete(id=${home.id})}" method="post">
-            <button type="submit" class="link-button">Delete</button>
-          </form>
+          <div class="row-actions">
+            <a th:href="@{/homes/{id}/readings(id=${home.id})}">Readings</a>
+            <form th:action="@{/homes/{id}/delete(id=${home.id})}" method="post">
+              <button type="submit" class="link-button">Delete</button>
+            </form>
+          </div>
         </li>
       </ul>
       <p class="empty" th:if="${#lists.isEmpty(homes)}">No homes yet. Add your first one above.</p>

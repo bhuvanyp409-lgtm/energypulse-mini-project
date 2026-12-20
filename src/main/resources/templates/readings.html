@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<!-- One home's meter readings. Filled in by ReadingPageController; the date
+     filter is a GET form, so the chosen range stays in the address bar. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="'EnergyPulse: ' + ${home.name} + ' readings'">EnergyPulse: readings</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" th:href="@{/}">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="16" cy="16" r="4.5" fill="#F2B530"/></svg>
+      EnergyPulse
+    </a>
+  </header>
+
+  <main class="page">
+    <p class="back"><a th:href="@{/}">&larr; All homes</a></p>
+
+    <section>
+      <h1 th:text="${home.name}">Home name</h1>
+      <p class="lead" th:if="${summary.stored == 0}">No readings yet. Add one below, or send a list to the API.</p>
+      <p class="lead" th:unless="${summary.stored == 0}"
+         th:text="${summary.stored} + (${summary.stored == 1} ? ' reading' : ' readings') + ' stored, from '
+                  + ${#temporals.format(summary.first, 'd MMM yyyy, HH:mm')} + ' to '
+                  + ${#temporals.format(summary.last, 'd MMM yyyy, HH:mm')} + '.'">Readings stored.</p>
+
+      <p class="notice" th:if="${message}" th:text="${message}" role="status"></p>
+
+      <form class="add-form" th:action="@{/homes/{id}/readings(id=${home.id})}" th:object="${readingForm}" method="post" novalidate>
+        <label><span>Date and time</span>
+          <input type="datetime-local" th:field="*{timestamp}"
+                 th:classappend="${#fields.hasErrors('timestamp')} ? 'invalid'">
+          <span class="field-error" th:if="${#fields.hasErrors('timestamp')}" th:errors="*{timestamp}"></span>
+        </label>
+        <label><span>Power (kW)</span>
+          <input type="number" step="0.001" min="0" th:field="*{kw}" placeholder="e.g. 0.75"
+                 th:classappend="${#fields.hasErrors('kw')} ? 'invalid'">
+          <span class="field-error" th:if="${#fields.hasErrors('kw')}" th:errors="*{kw}"></span>
+        </label>
+        <button type="submit">Add reading</button>
+      </form>
+    </section>
+
+    <section>
+      <h2>Readings</h2>
+      <form class="filter-form" th:action="@{/homes/{id}/readings(id=${home.id})}" method="get">
+        <label><span>From</span><input type="date" name="from" th:value="${from}"></label>
+        <label><span>To</span><input type="date" name="to" th:value="${to}"></label>
+        <button type="submit">Show</button>
+        <a th:if="${from != null or to != null}" th:href="@{/homes/{id}/readings(id=${home.id})}">Clear</a>
+      </form>
+
+      <p class="error" th:if="${error}" role="alert">
+        <span th:text="${error}">error</span> Showing all readings instead.
+      </p>
+
+      <p class="empty" th:if="${summary.matched == 0 and summary.stored > 0}">No readings in that range.</p>
+
+      <table class="readings" th:unless="${summary.matched == 0}">
+        <thead><tr><th scope="col">Time</th><th scope="col" class="num">kW</th></tr></thead>
+        <tbody>
+          <tr th:each="r : ${summary.shown}">
+            <td th:text="${#temporals.format(r.timestamp, 'EEE d MMM yyyy, HH:mm')}">time</td>
+            <td class="num" th:text="${#numbers.formatDecimal(r.kw, 1, 3)}">0.000</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="note" th:if="${summary.matched > pageRows}">
+        Showing the first <span th:text="${pageRows}">200</span> of
+        <span th:text="${summary.matched}">0</span>. Pick a shorter date range to see the rest.
+      </p>
+    </section>
+  </main>
+</body>
+</html>

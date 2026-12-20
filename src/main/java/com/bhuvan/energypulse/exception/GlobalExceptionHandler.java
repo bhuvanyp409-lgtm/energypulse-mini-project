@@ -8,10 +8,12 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.method.ParameterErrors;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import com.bhuvan.energypulse.dto.ApiError;
@@ -43,11 +45,39 @@ public class GlobalExceptionHandler {
                 new ApiError(400, "Some fields need fixing.", fields));
     }
 
-    /** The body wasn't valid JSON at all. */
+    /**
+     * A rule on a method parameter failed, e.g. an empty list of readings, or
+     * one reading inside the list with a negative kW. For list elements the
+     * field name says which one: "[2].kw" is the third reading's kW.
+     */
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ResponseEntity<ApiError> invalidParameter(HandlerMethodValidationException ex) {
+        Map<String, String> fields = new LinkedHashMap<>();
+        ex.getParameterValidationResults().forEach(result -> {
+            String param = result.getMethodParameter().getParameterName();
+            if (result instanceof ParameterErrors errors) {
+                // An element of a list (or a bean): one entry per field that failed.
+                String prefix = errors.getContainerIndex() != null ? "[" + errors.getContainerIndex() + "]." : "";
+                errors.getFieldErrors().forEach(e -> fields.putIfAbsent(prefix + e.getField(), e.getDefaultMessage()));
+            } else {
+                // A rule on the parameter itself, like @NotEmpty on the list.
+                result.getResolvableErrors().forEach(e -> fields.putIfAbsent(param, e.getDefaultMessage()));
+            }
+        });
+        return respond(HttpStatus.BAD_REQUEST, new ApiError(400, "Some fields need fixing.", fields));
+    }
+
+    /** e.g. ?from=2025-03-01&to=2025-01-01 */
+    @ExceptionHandler(InvalidDateRangeException.class)
+    public ResponseEntity<ApiError> badRange(InvalidDateRangeException ex) {
+        return respond(HttpStatus.BAD_REQUEST, ApiError.of(400, ex.getMessage()));
+    }
+
+    /** The body wasn't valid JSON, or a value had the wrong type (like "kw": "lots"). */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiError> unreadable(HttpMessageNotReadableException ex) {
-        return respond(HttpStatus.BAD_REQUEST,
-                ApiError.of(400, "Send the details as JSON, like {\"name\": \"My flat\"}."));
+        return respond(HttpStatus.BAD_REQUEST, ApiError.of(400,
+                "Couldn't read the JSON. Check the brackets and quotes, and write times like 2025-01-01T00:15."));
     }
 
     /** e.g. GET /api/homes/abc where a number was expected. */

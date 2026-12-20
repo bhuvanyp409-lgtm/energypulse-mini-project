@@ -1,0 +1,150 @@
+package com.bhuvan.energypulse.controller;
+
+import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+/** The readings API over HTTP: status codes, JSON, and validation messages. */
+@SpringBootTest
+@AutoConfigureMockMvc
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
+class ReadingControllerTest {
+
+    private static final String TWO_READINGS = """
+            [ {"timestamp": "2025-01-01T00:15", "kw": 0.69},
+              {"timestamp": "2025-01-01T00:00", "kw": 0.57} ]""";
+
+    @Autowired
+    private MockMvc mvc;
+
+    @BeforeEach
+    void twoHomes() throws Exception {
+        for (String name : new String[] {"Flat", "Parents"}) {
+            mvc.perform(post("/api/homes").contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"name\": \"" + name + "\"}"));
+        }
+    }
+
+    private ResultActions postReadings(long homeId, String json) throws Exception {
+        return mvc.perform(post("/api/homes/" + homeId + "/readings")
+                .contentType(MediaType.APPLICATION_JSON).content(json));
+    }
+
+    @Test
+    void addReturns201WithCounts() throws Exception {
+        postReadings(1, TWO_READINGS)
+                .andExpect(status().isCreated())
+                .andExpect(header().string("Location", "/api/homes/1/readings"))
+                .andExpect(jsonPath("$.homeId").value(1))
+                .andExpect(jsonPath("$.added").value(2))
+                .andExpect(jsonPath("$.replaced").value(0))
+                .andExpect(jsonPath("$.total").value(2));
+    }
+
+    @Test
+    void readingsComeBackSortedAsIsoTimes() throws Exception {
+        postReadings(1, TWO_READINGS);
+
+        mvc.perform(get("/api/homes/1/readings"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].timestamp").value("2025-01-01T00:00:00"))
+                .andExpect(jsonPath("$[0].kw").value(0.57));
+    }
+
+    @Test
+    void home1ReadingsCannotBeReadFromHome2() throws Exception {
+        postReadings(1, TWO_READINGS);
+
+        mvc.perform(get("/api/homes/2/readings"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void dateFilterAndEmptyRange() throws Exception {
+        postReadings(1, """
+                [ {"timestamp": "2025-01-01T10:00", "kw": 1},
+                  {"timestamp": "2025-02-01T10:00", "kw": 2} ]""");
+
+        mvc.perform(get("/api/homes/1/readings").param("from", "2025-02-01").param("to", "2025-02-01"))
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].kw").value(2.0));
+        mvc.perform(get("/api/homes/1/readings").param("from", "2030-01-01"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void reversedRangeIs400() throws Exception {
+        mvc.perform(get("/api/homes/1/readings").param("from", "2025-03-01").param("to", "2025-01-01"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message")
+                        .value("'from' (2025-03-01) is after 'to' (2025-01-01). Swap them, or leave one out."));
+    }
+
+    @Test
+    void badDateIs400() throws Exception {
+        mvc.perform(get("/api/homes/1/readings").param("from", "yesterday"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("'yesterday' isn't a valid from."));
+    }
+
+    @Test
+    void unknownHomeIs404() throws Exception {
+        postReadings(42, TWO_READINGS).andExpect(status().isNotFound());
+        mvc.perform(get("/api/homes/42/readings"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("No home with id 42."));
+    }
+
+    @Test
+    void emptyListIs400() throws Exception {
+        postReadings(1, "[]")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fields.readings").value("Send at least one reading."));
+    }
+
+    @Test
+    void badReadingInsideTheListSaysWhichOne() throws Exception {
+        postReadings(1, """
+                [ {"timestamp": "2025-01-01T00:00", "kw": 0.5},
+                  {"timestamp": "2025-01-01T00:15", "kw": -1},
+                  {"kw": 0.5} ]""")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fields['[1].kw']").value("Power can't be negative."))
+                .andExpect(jsonPath("$.fields['[2].timestamp']").exists());
+
+        // Nothing was stored: validation ran before the service.
+        mvc.perform(get("/api/homes/1/readings")).andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void unreadableTimeIs400() throws Exception {
+        postReadings(1, "[{\"timestamp\": \"tomorrow\", \"kw\": 1}]")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").exists());
+    }
+
+    @Test
+    void deletingTheHomeRemovesItsReadings() throws Exception {
+        postReadings(1, TWO_READINGS);
+        mvc.perform(delete("/api/homes/1")).andExpect(status().isNoContent());
+
+        mvc.perform(get("/api/homes/1/readings")).andExpect(status().isNotFound());
+    }
+}

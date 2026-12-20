@@ -27,6 +27,7 @@ Built in Java with Spring MVC and Thymeleaf, styled with plain CSS. There's no J
 | Page | What it does |
 |---|---|
 | `/` | List your homes, add one, delete one |
+| `/homes/{id}/readings` | A home's readings in a table, filtered by date; add one reading |
 
 ## API so far
 
@@ -36,7 +37,9 @@ Built in Java with Spring MVC and Thymeleaf, styled with plain CSS. There's no J
 | POST | `/api/homes` | Add a home: `{"name": "My flat", "city": "Bengaluru"}` | 201 + `Location` |
 | GET | `/api/homes/{id}` | One home | 200 / 404 |
 | PUT | `/api/homes/{id}` | Change its name or city | 200 / 404 |
-| DELETE | `/api/homes/{id}` | Remove it | 204 / 404 |
+| DELETE | `/api/homes/{id}` | Remove it and its readings | 204 / 404 |
+| POST | `/api/homes/{id}/readings` | Add readings: `[{"timestamp": "2025-01-01T00:15", "kw": 0.69}]` (up to 10,000; same time again replaces the old value) | 201 / 400 / 404 |
+| GET | `/api/homes/{id}/readings?from=2025-01-01&to=2025-01-31` | Readings, oldest first; `from` and `to` are optional whole days | 200 / 400 / 404 |
 
 Errors always look like this:
 
@@ -61,28 +64,41 @@ energypulse-java/
 │   ├── EnergyPulseApplication.java Starts the app
 │   ├── controller/                 Receives requests
 │   │   ├── HomeController.java         JSON API: /api/homes
-│   │   └── HomePageController.java     Web pages: /, /homes
+│   │   ├── HomePageController.java     Web pages: /, /homes
+│   │   ├── ReadingController.java      JSON API: /api/homes/{id}/readings
+│   │   └── ReadingPageController.java  Web page: /homes/{id}/readings
 │   ├── service/                    Business rules
-│   │   └── HomeService.java
+│   │   ├── HomeService.java
+│   │   └── ReadingService.java         Date ranges, home must exist
 │   ├── repository/                 Stores and loads data
 │   │   ├── HomeRepository.java         Interface
-│   │   └── InMemoryHomeRepository.java ConcurrentHashMap + AtomicLong
+│   │   ├── InMemoryHomeRepository.java ConcurrentHashMap + AtomicLong
+│   │   ├── ReadingRepository.java      Interface
+│   │   └── InMemoryReadingRepository.java  Sorted ConcurrentSkipListMap per home
 │   ├── model/                      The app's own data classes
-│   │   └── Home.java
+│   │   ├── Home.java
+│   │   └── MeterReading.java           Record: time + kW
 │   ├── dto/                        Shapes of data going in and out
 │   │   ├── HomeRequest.java            JSON in
 │   │   ├── HomeResponse.java           JSON out
 │   │   ├── HomeForm.java               Web form in
+│   │   ├── ReadingRequest.java         JSON in (one reading)
+│   │   ├── ReadingResponse.java        JSON out (one reading)
+│   │   ├── ReadingsAddedResponse.java  JSON out: added / replaced / total
+│   │   ├── ReadingForm.java            Web form in
+│   │   ├── ReadingSummary.java         What the readings page shows
 │   │   └── ApiError.java               JSON error out
 │   ├── exception/                  Errors and how they're reported
 │   │   ├── HomeNotFoundException.java
+│   │   ├── InvalidDateRangeException.java
 │   │   └── GlobalExceptionHandler.java
 │   └── config/                     Beans Spring should create
 │       └── TimeConfig.java             The Clock
 ├── src/main/resources/
 │   ├── application.properties      Settings
 │   ├── templates/                  HTML pages (Thymeleaf)
-│   │   └── homes.html
+│   │   ├── homes.html
+│   │   └── readings.html
 │   └── static/css/style.css        Styles
 ├── src/test/java/com/bhuvan/energypulse/
 │   ├── controller/                 MockMvc tests for the API and pages
@@ -93,7 +109,7 @@ energypulse-java/
 └── samples/                        Example meter data (CSV)
 ```
 
-New features follow the same folders: a `Reading` feature adds `controller/ReadingController.java`, `service/ReadingService.java`, `model/Reading.java` and so on.
+New features follow the same folders: the readings feature added `controller/ReadingController.java`, `service/ReadingService.java`, `model/MeterReading.java` and so on.
 
 ## Tech
 
