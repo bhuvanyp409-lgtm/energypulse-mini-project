@@ -1,0 +1,26 @@
+# Changelog
+
+Newest first.
+
+## 2026-12-20: Meter readings
+
+**Added**
+- Meter readings for each home: a time and a power value in kW.
+- `POST /api/homes/{id}/readings` takes a list of readings. Sending the same time again replaces the old value instead of adding a duplicate.
+- `GET /api/homes/{id}/readings?from=&to=` returns readings oldest first. `from` and `to` are whole days, so `to=2025-01-01` includes all of 1 January.
+- Readings page at `/homes/{id}/readings`: a table, a date filter and a form to add one reading.
+- Deleting a home now deletes its readings too.
+
+**Fixed**
+- A bad item inside a list of readings returned error 500. It now returns 400 and names the item, for example `"[1].kw": "Power can't be negative."`.
+
+## 2026-12-19: Homes, web page and project layout
+
+**Added**
+- Spring Boot project with a REST API for homes: list, add, view, update, delete.
+- Input checks with Bean Validation, and one JSON error format for every error.
+- Homes web page at `/`, built with Thymeleaf and CSS: list homes, add one, delete one, with form errors shown next to the field.
+- Code organised into `controller/`, `service/`, `repository/`, `model/`, `dto/`, `exception/` and `config/`.
+
+**Fixed**
+- Adding a home from the web page led to a 404, because Tomcat put `;jsessionid=...` in the redirect URL. Sessions now use cookies only.

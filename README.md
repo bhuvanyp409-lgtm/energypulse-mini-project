@@ -2,9 +2,11 @@
 
 **Mini project · Java and Spring Boot · Bhuvan P**
 
-Household smart-meter analytics and forecasting: when a home uses power, what it costs, and how much it will use at any date and hour.
+A smart meter records how much power a home is using every few minutes, but the raw numbers don't tell you much. EnergyPulse turns them into answers: when a home uses the most power, how that changes across the week and the year, what it costs, and how much it is likely to use at a given date and hour.
 
-Built one piece a day, following a Java backend learning roadmap. See [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md) for the plan and [docs/LOG.md](docs/LOG.md) for progress.
+You add your homes, load their meter readings, and the app works out the patterns. Later it will forecast usage and flag readings that look unusual.
+
+**Status:** homes and meter readings work, through both the website and the JSON API. Next up is the usage overview. See the [roadmap](docs/ROADMAP.md) for what's planned and the [changelog](CHANGELOG.md) for what's changed.
 
 ## Run it
 
@@ -52,7 +54,7 @@ Errors always look like this:
 ```
 browser ──► controller ──► service ──► repository
             (HTTP, pages,   (rules)     (storage; in memory for now,
-             JSON, @Valid)               PostgreSQL + JPA from Day 8)
+             JSON, @Valid)               PostgreSQL + JPA planned)
 ```
 
 ## Project structure
@@ -104,8 +106,9 @@ energypulse-java/
 │   ├── controller/                 MockMvc tests for the API and pages
 │   └── service/                    Plain unit tests
 ├── docs/
-│   ├── BUILD_PLAN.md               What gets built each day
-│   └── LOG.md                      What was built and learned each day
+│   ├── ROADMAP.md                  What's done and what's next
+│   └── spring-boot-4-notes.md      Differences from Spring Boot 3 tutorials
+├── CHANGELOG.md                    What changed, newest first
 └── samples/                        Example meter data (CSV)
 ```
 
