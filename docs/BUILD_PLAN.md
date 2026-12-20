@@ -1,66 +1,57 @@
-# EnergyPulse in Java: day-by-day build plan
+# Build plan
 
-Each day adds one working piece, using the topic your roadmap covers at that point, and ends with a commit. The steps and resources come from your *Backend and DevOps roadmap* (Steps 2–16) and your *Java backend and placement roadmap*.
+One working feature per day, each ending with tests and a commit. Progress notes are in [LOG.md](LOG.md).
 
-**Each day:** watch or read the resource → build the piece → run the check → write one line in `docs/LOG.md` (what you built, one bug you hit) → commit.
+## Phase A: Spring Boot API
 
-Your roadmap keeps **25 Dec – 31 Jan for exams**. If you build during that time, use short days and stop whenever exams need the time.
+| Day | Feature | Done when |
+|---|---|---|
+| 1 ✅ | Maven project; Homes REST API (in memory) with controller, service and repository layers, DTO records, `@Valid` and a global exception handler | `mvn test` passes; homes can be created, listed, updated and deleted |
+| 2 ✅ | `MeterReading` record (timestamp, kW); `POST /api/homes/{id}/readings` (JSON list) and `GET` with `?from=&to=` | One home's readings can't be read through another; empty and reversed date ranges are handled |
+| 3 | `GET /api/homes/{id}/overview`: average kW per hour, busiest and quietest hour, using streams and `Collectors.groupingBy` | A loop version and a stream version give the same result in a test |
+| 4 | Overview part 2: monthly averages, weekday vs weekend, daily kWh, demand levels (median and 90th percentile) | A home with weekday-only readings returns no weekend average instead of failing |
+| 5 | CSV upload with `MultipartFile`; supports `Timestamp,Power_kW`, `Date;Time;Global_active_power` and watts | A bad file returns 400 with the line number and the problem |
+| 6 | Home detail page in Thymeleaf with the daily pattern; logging and a `dev` profile | The page shows a home's daily usage pattern |
+| 7 | Background processing for large uploads with `ExecutorService` / `CompletableFuture`; job progress endpoint | Two concurrent uploads both finish correctly |
 
----
+## Phase B: PostgreSQL and JPA
 
-**Code layout and frontend rule for every day:** put each class in its layer folder (`controller/`, `service/`, `repository/`, `model/`, `dto/`, `exception/`, `config/`). Pages are Thymeleaf templates in `src/main/resources/templates/` with CSS in `static/css/`, made by Java controllers. No JavaScript.
+| Day | Feature | Done when |
+|---|---|---|
+| 8 | PostgreSQL schema for `homes` and `readings`; the energy report in plain SQL | The SQL report matches the Java overview |
+| 9 | `JdbcReadingRepository` with `JdbcTemplate` and batch inserts | 50,000 readings load in a few seconds |
+| 10 | Spring Data JPA entities (`Home`, `Reading`, `@OneToMany`) replace the in-memory repositories | Data survives a restart; earlier tests still pass |
+| 11 | Flyway migrations; transactional uploads; index on `(home_id, ts)` checked with `EXPLAIN ANALYZE` | A bad row rolls back the whole upload |
+| 12 | Pagination, sorting and filtering; OpenAPI docs with springdoc; N+1 query check | Swagger UI lists every endpoint |
 
-## Phase A: First Spring Boot API (roadmap Steps 2–7)
+## Phase C: Forecasting (Smile library)
 
-| Day | Build | Roadmap topic | Watch / read | Done when |
-|---|---|---|---|---|
-| **1 ✅** | Maven project; Homes REST API (in-memory) with controller → service → repository layers, DTO records, `@Valid`, `@RestControllerAdvice`; JUnit + MockMvc tests | Step 4 Maven, JUnit · Step 6 DI, constructor injection · Step 7 first API, DTOs, validation, global errors | Amigoscode (Maven, JUnit) · Telusko (Spring DI) · Engineering Digest (first API) · [spring.io: Building a RESTful web service](https://spring.io/guides/gs/rest-service) | `mvn test` passes; create, list, update and delete a home with curl or Postman |
-| **2 ✅** | `MeterReading` record (timestamp, kW); `POST /api/homes/{id}/readings` (JSON list) and `GET` with `?from=&to=` | Step 5 HTTP, status codes · Step 2 generics, `Optional` | Hussein Nasser (HTTP) · Coding with John (records, Optional) | Readings for home 1 can't be read from home 2; empty and reversed date ranges handled |
-| 3 | `GET /api/homes/{id}/overview`: average kW for each hour, busiest and quietest hour, using **streams** and `Collectors.groupingBy` | Step 2 lambdas, streams, collectors | Telusko (streams) · Coding with John (lambdas) | Write it once with loops and once with streams; both give the same answer in a test |
-| 4 | Overview part 2: monthly averages, weekday vs weekend, daily kWh, demand levels (median and 90th percentile) | Step 1 `Comparator`, `TreeMap` vs `HashMap` | Telusko (collections) · Defog Tech (HashMap internals) | A home with readings only on weekdays gives no weekend average instead of crashing |
-| 5 | **CSV upload**: `POST /api/homes/{id}/readings/upload` with `MultipartFile`; parse `Timestamp,Power_kW`, `Date;Time;Global_active_power` and watts; custom `InvalidCsvException` | Step 2 file I/O, try-with-resources, checked vs unchecked exceptions | Coding with John (exceptions, file I/O) | Upload `samples/example_flat_15min.csv`; a bad file gets a 400 saying which line and what to fix |
-| 6 | Home detail page in Thymeleaf (`templates/home.html`): the day-clock and overview built from the Java model, styled in CSS, no JavaScript; logging and `application-dev.properties` profile | Step 7 logging, profiles | Amigoscode (profiles) · spring.io "Serving Web Content with Spring MVC" | The home page at http://localhost:8080 shows a home's daily pattern, rendered by Java |
-| 7 | Large uploads processed in the background with `ExecutorService` / `CompletableFuture`; `GET .../upload/{jobId}` shows progress | Step 3 threads, `synchronized`, executors | Defog Tech · Java Brains (concurrency) | Two uploads at once both finish; a test shows the race you prevented |
+| Day | Feature | Done when |
+|---|---|---|
+| 13 | Features (hour, month, weekday, previous-hour average), 80/20 split, linear regression baseline with R², MAE, RMSE | Scores are stored per home |
+| 14 | Gradient boosting per home; `GET /api/homes/{id}/forecast?date=&hour=` | Forecast beats the baseline on held-out data |
+| 15 | Anomaly detection with Isolation Forest: `GET /api/homes/{id}/unusual` | Unusual readings are flagged on the home page |
 
-## Phase B: PostgreSQL + JPA (roadmap Steps 8–10)
+## Phase D: Security and testing
 
-| Day | Build | Roadmap topic | Watch / read | Done when |
-|---|---|---|---|---|
-| 8 | Install PostgreSQL; design tables `homes`, `readings(home_id, ts, kw)`; write the energy report in plain SQL (`GROUP BY` hour, month) | Step 8 SQL, keys, constraints, `GROUP BY` | freeCodeCamp PostgreSQL · Programming with Mosh (SQL) | Your SQL report matches the Java overview for the sample home |
-| 9 | `JdbcReadingRepository` with `JdbcTemplate` and batch insert using `PreparedStatement` | Step 9 JDBC, SQL injection | Telusko · Java Brains (JDBC) | Upload 50,000 readings in a few seconds; a name with `'` in it doesn't break anything |
-| 10 | Spring Data JPA: `@Entity` `Home` and `Reading`, `@OneToMany`; replace the in-memory repository | Step 10 entities, repositories, relationships | Engineering Digest · Daily Code Buffer (JPA) | Data survives a restart; Day 1 tests still pass unchanged |
-| 11 | Flyway migrations; `@Transactional` upload (all rows or none); index on `(home_id, ts)` and compare `EXPLAIN ANALYZE` | Step 8 transactions, ACID, indexes | Daily Code Buffer · roadmap March notes | A failing row rolls back the whole upload; the index makes the overview query faster |
-| 12 | Pagination, sorting and filtering on readings; OpenAPI docs with springdoc; check for N+1 queries | Step 10 pagination, lazy vs eager, N+1 · Swagger | Engineering Digest · Daily Code Buffer | Swagger UI at `/swagger-ui.html` lists every endpoint |
+| Day | Feature | Done when |
+|---|---|---|
+| 16 | `User` entity; register and log in with BCrypt | Only password hashes are stored |
+| 17 | JWT authentication; USER and ADMIN roles; homes scoped to their owner | A test shows one user can't see another user's home |
+| 18 | Saved estimates and an electricity price setting (₹ per kWh) | Costs show in ₹ on the home page |
+| 19 | Mockito and MockMvc security tests; Testcontainers PostgreSQL | `mvn verify` runs against a real PostgreSQL |
 
-## Phase C: Machine learning in Java (Smile library)
+## Phase E: Deployment
 
-| Day | Build | Topic | Watch / read | Done when |
-|---|---|---|---|---|
-| 13 | Feature builder (hour, month, day of week, weekend, previous-hour average) and an 80/20 split; Linear Regression baseline; R², MAE, RMSE | Applying streams and collections to ML data | [Smile docs](https://haifengl.github.io/) | Scores logged and stored per home |
-| 14 | Gradient Boosting per home; save the model; `GET /api/homes/{id}/forecast?date=&hour=` with the 24-hour curve | Smile regression | Smile docs: regression | The honest sample-home R² is close to the Python version (about 0.32 for date and time only) |
-| 15 | Isolation Forest: `GET /api/homes/{id}/unusual` (top 1% by power and hour) | Smile anomaly detection | Smile docs | Flagged readings show in the website's scatter chart |
+| Day | Feature | Done when |
+|---|---|---|
+| 20 | Multi-stage `Dockerfile`; `docker-compose.yml` with the app and PostgreSQL | `docker compose up` runs everything from a clean checkout |
+| 21 | GitHub Actions build and test on every push; status badge | A failing test fails the build |
+| 22 | Architecture diagram and screenshots in the README; AWS deployment (EC2 + RDS) | The app runs from the README instructions alone |
 
-## Phase D: Security and testing (roadmap Steps 11–12)
+## Spring Boot 4 notes
 
-| Day | Build | Roadmap topic | Watch / read | Done when |
-|---|---|---|---|---|
-| 16 | `User` entity; register and login with **BCrypt** | Step 11 authentication, password hashing | Amigoscode · Daily Code Buffer (Spring Security) | Passwords in the database are hashes, never plain text |
-| 17 | **JWT** filter chain; roles USER and ADMIN; every home query checks the owner | Step 11 JWT, role-based access | Amigoscode (JWT) | User A gets 404 for User B's home (test proves it) |
-| 18 | Saved estimates and electricity price setting (₹ per kWh) | Step 10 relationships | – | The website's save button and ₹ costs work |
-| 19 | Mockito service tests, MockMvc security tests, Testcontainers PostgreSQL | Step 12 testing | Amigoscode · Java Brains (testing) | `mvn verify` runs against a real PostgreSQL in Docker |
-
-## Phase E: Ship it (roadmap Steps 13–16)
-
-| Day | Build | Roadmap topic | Watch / read | Done when |
-|---|---|---|---|---|
-| 20 | Multi-stage `Dockerfile`; `docker-compose.yml` with app + PostgreSQL | Step 14 Docker | TechWorld with Nana · Abhishek Veeramalla | `docker compose up` on a clean checkout runs everything |
-| 21 | GitHub Actions: build and test on every push; status badge in README | Step 15 CI/CD | TechWorld with Nana | A failing test turns the badge red |
-| 22 | README with an architecture diagram, screenshots and a 5-minute demo script; optional AWS deploy (EC2 + RDS) | Step 16 AWS | Abhishek Veeramalla · Be A Better Dev | Someone else can run it from the README alone |
-
----
-
-**Spring Boot 4 vs tutorials:** most videos use Spring Boot 3. The differences you'll meet:
-- The web starter is `spring-boot-starter-webmvc` (it was `spring-boot-starter-web`).
-- Its test starter is `spring-boot-starter-webmvc-test`.
-- `@AutoConfigureMockMvc` is imported from `org.springframework.boot.webmvc.test.autoconfigure`.
-- Use `@MockitoBean` instead of `@MockBean`.
+Most tutorials still use Spring Boot 3. Differences found so far:
+- The web starter is `spring-boot-starter-webmvc` (was `spring-boot-starter-web`), and its test starter is `spring-boot-starter-webmvc-test`.
+- `@AutoConfigureMockMvc` is in `org.springframework.boot.webmvc.test.autoconfigure`.
+- `@MockitoBean` replaces `@MockBean`.
