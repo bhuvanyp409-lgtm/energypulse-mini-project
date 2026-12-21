@@ -6,7 +6,7 @@ What's done and what's next. Each item is finished when its check passes and the
 
 - [x] Maven project; Homes REST API (in memory) with controller, service and repository layers, DTO records, `@Valid` and a global exception handler. *Check:* `mvn test` passes; homes can be created, listed, updated and deleted.
 - [x] `MeterReading` record (timestamp, kW); `POST /api/homes/{id}/readings` (JSON list) and `GET` with `?from=&to=`. *Check:* One home's readings can't be read through another; empty and reversed date ranges are handled.
-- [ ] `GET /api/homes/{id}/overview`: average kW per hour, busiest and quietest hour, using streams and `Collectors.groupingBy`. *Check:* A loop version and a stream version give the same result in a test.
+- [x] `GET /api/homes/{id}/overview`: average kW per hour, busiest and quietest hour, using streams and `Collectors.groupingBy`. *Check:* A loop version and a stream version give the same result in a test.
 - [ ] Overview part 2: monthly averages, weekday vs weekend, daily kWh, demand levels (median and 90th percentile). *Check:* A home with weekday-only readings returns no weekend average instead of failing.
 - [ ] CSV upload with `MultipartFile`; supports `Timestamp,Power_kW`, `Date;Time;Global_active_power` and watts. *Check:* A bad file returns 400 with the line number and the problem.
 - [ ] Home detail page in Thymeleaf with the daily pattern; logging and a `dev` profile. *Check:* The page shows a home's daily usage pattern.
