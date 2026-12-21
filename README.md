@@ -6,7 +6,7 @@ A smart meter records how much power a home is using every few minutes, but the 
 
 You add your homes, load their meter readings, and the app works out the patterns. Later it will forecast usage and flag readings that look unusual.
 
-**Status:** homes and meter readings work, through both the website and the JSON API. Next up is the usage overview. See the [roadmap](docs/ROADMAP.md) for what's planned and the [changelog](CHANGELOG.md) for what's changed.
+**Status:** homes, meter readings and an hourly usage overview work; homes and readings also have web pages. Next up is the rest of the overview: monthly averages, weekday vs weekend, daily kWh and demand levels. See the [roadmap](docs/ROADMAP.md) for what's planned and the [changelog](CHANGELOG.md) for what's changed.
 
 ## Run it
 
@@ -42,6 +42,7 @@ Built in Java with Spring MVC and Thymeleaf, styled with plain CSS. There's no J
 | DELETE | `/api/homes/{id}` | Remove it and its readings | 204 / 404 |
 | POST | `/api/homes/{id}/readings` | Add readings: `[{"timestamp": "2025-01-01T00:15", "kw": 0.69}]` (up to 10,000; same time again replaces the old value) | 201 / 400 / 404 |
 | GET | `/api/homes/{id}/readings?from=2025-01-01&to=2025-01-31` | Readings, oldest first; `from` and `to` are optional whole days | 200 / 400 / 404 |
+| GET | `/api/homes/{id}/overview` | Average kW for each hour of the day, busiest and quietest hour, overall average | 200 / 404 |
 
 Errors always look like this:
 
@@ -67,10 +68,12 @@ energypulse-java/
 │   ├── controller/                 Receives requests
 │   │   ├── HomeController.java         JSON API: /api/homes
 │   │   ├── HomePageController.java     Web pages: /, /homes
+│   │   ├── OverviewController.java     JSON API: /api/homes/{id}/overview
 │   │   ├── ReadingController.java      JSON API: /api/homes/{id}/readings
 │   │   └── ReadingPageController.java  Web page: /homes/{id}/readings
 │   ├── service/                    Business rules
 │   │   ├── HomeService.java
+│   │   ├── OverviewService.java        Hourly averages with streams + groupingBy
 │   │   └── ReadingService.java         Date ranges, home must exist
 │   ├── repository/                 Stores and loads data
 │   │   ├── HomeRepository.java         Interface
@@ -89,6 +92,8 @@ energypulse-java/
 │   │   ├── ReadingsAddedResponse.java  JSON out: added / replaced / total
 │   │   ├── ReadingForm.java            Web form in
 │   │   ├── ReadingSummary.java         What the readings page shows
+│   │   ├── OverviewResponse.java       JSON out: the usage overview
+│   │   ├── HourlyAverage.java          One hour of the day and its average kW
 │   │   └── ApiError.java               JSON error out
 │   ├── exception/                  Errors and how they're reported
 │   │   ├── HomeNotFoundException.java
@@ -116,4 +121,4 @@ New features follow the same folders: the readings feature added `controller/Rea
 
 ## Tech
 
-Java 17, Spring Boot 4.2, Spring MVC, Thymeleaf, HTML and CSS, Maven, Bean Validation, JUnit 5, AssertJ, MockMvc.
+Java 17, Spring Boot 4.2, Spring MVC, Java Streams, Thymeleaf, HTML and CSS, Maven, Bean Validation, JUnit 5, AssertJ, MockMvc.

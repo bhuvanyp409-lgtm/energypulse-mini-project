@@ -2,6 +2,13 @@
 
 Newest first.
 
+## 2026-12-21: Hourly usage overview
+
+**Added**
+- `GET /api/homes/{id}/overview` gives a home's usage at a glance: how many readings it has, the first and last day, the average kW, and the average kW for each of the 24 hours of the day.
+- The overview names the busiest and the quietest hour. If two hours tie, the earlier one is shown.
+- Hours with no readings show `null` instead of `0`, so a gap in the data isn't mistaken for zero use. A home with no readings yet gets an empty overview, not an error.
+
 ## 2026-12-20: Meter readings
 
 **Added**
