@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 
 import com.bhuvan.energypulse.dto.HomeRequest;
 import com.bhuvan.energypulse.dto.HourlyAverage;
+import com.bhuvan.energypulse.dto.MonthlyAverage;
 import com.bhuvan.energypulse.dto.OverviewResponse;
 import com.bhuvan.energypulse.dto.ReadingRequest;
 import com.bhuvan.energypulse.exception.HomeNotFoundException;
@@ -129,6 +130,56 @@ class OverviewServiceTest {
     }
 
     @Test
+    void monthsAreInCalendarOrderAndJoinedAcrossYears() {
+        readings.add(flat, List.of(
+                at("2024-12-10T10:00", 3.0),
+                at("2025-01-10T10:00", 1.0), at("2026-01-10T10:00", 2.0)));   // two Januaries: 1.5
+
+        assertThat(service.overview(flat).months())
+                .containsExactly(new MonthlyAverage("Jan", 1.5), new MonthlyAverage("Dec", 3.0));
+    }
+
+    @Test
+    void comparesWeekdaysWithWeekends() {
+        readings.add(flat, List.of(
+                at("2025-01-03T23:45", 1.0),                                  // Friday, last reading
+                at("2025-01-04T00:00", 3.0), at("2025-01-05T23:45", 5.0),     // Saturday, Sunday
+                at("2025-01-06T00:00", 2.0)));                                // Monday, first reading
+
+        OverviewResponse o = service.overview(flat);
+
+        assertThat(o.weekdayKw()).isEqualTo(1.5);
+        assertThat(o.weekendKw()).isEqualTo(4.0);
+    }
+
+    @Test
+    void weekdayOnlyReadingsHaveNoWeekendAverage() {
+        readings.add(flat, List.of(at("2025-01-01T10:00", 1.0), at("2025-01-02T10:00", 2.0)));
+
+        OverviewResponse o = service.overview(flat);
+
+        assertThat(o.weekdayKw()).isEqualTo(1.5);
+        assertThat(o.weekendKw()).isNull();
+    }
+
+    @Test
+    void weekendOnlyReadingsHaveNoWeekdayAverage() {
+        readings.add(flat, List.of(at("2025-01-04T10:00", 0.0)));
+
+        OverviewResponse o = service.overview(flat);
+
+        assertThat(o.weekdayKw()).isNull();
+        assertThat(o.weekendKw()).isEqualTo(0.0);   // a real zero stays 0, it isn't "no data"
+    }
+
+    @Test
+    void dailyKwhIsTheAveragePowerOver24Hours() {
+        readings.add(flat, List.of(at("2025-01-01T08:00", 0.5), at("2025-01-01T20:00", 0.97)));
+
+        assertThat(service.overview(flat).dailyKwh()).isEqualTo(17.6);   // 0.735 kW x 24 h = 17.64
+    }
+
+    @Test
     void homeWithNoReadingsGivesEmptyOverviewNotAnError() {
         OverviewResponse o = service.overview(flat);
 
@@ -137,6 +188,10 @@ class OverviewServiceTest {
         assertThat(o.busiestHour()).isNull();
         assertThat(o.quietestHour()).isNull();
         assertThat(o.firstDay()).isNull();
+        assertThat(o.dailyKwh()).isNull();
+        assertThat(o.weekdayKw()).isNull();
+        assertThat(o.weekendKw()).isNull();
+        assertThat(o.months()).isEmpty();
         assertThat(o.hours()).hasSize(24).allSatisfy(h -> assertThat(h.kw()).isNull());
     }
 
