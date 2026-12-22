@@ -10,7 +10,8 @@ import com.bhuvan.energypulse.service.OverviewService;
 /**
  * HTTP layer for a home's usage overview.
  *
- *   GET /api/homes/{id}/overview    hourly averages, busiest and quietest hour   200, 404
+ *   GET /api/homes/{id}/overview    hourly and monthly averages, weekday vs weekend,
+ *                                   daily kWh, demand levels                      200, 404
  *
  * A home with no readings still gets 200: the overview is just empty (nulls),
  * because "no data yet" is a normal state, not a client mistake.
