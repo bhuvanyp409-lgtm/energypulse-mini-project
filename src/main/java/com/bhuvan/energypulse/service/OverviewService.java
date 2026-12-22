@@ -15,6 +15,7 @@ import java.util.stream.IntStream;
 
 import org.springframework.stereotype.Service;
 
+import com.bhuvan.energypulse.dto.DemandLevels;
 import com.bhuvan.energypulse.dto.HourlyAverage;
 import com.bhuvan.energypulse.dto.MonthlyAverage;
 import com.bhuvan.energypulse.dto.OverviewResponse;
@@ -26,7 +27,8 @@ import com.bhuvan.energypulse.repository.ReadingRepository;
 /**
  * Works out a home's usage overview from its readings: the average kW for each
  * hour of the day and each month, the busiest and quietest hour, weekdays
- * against weekends, and the energy used on an average day.
+ * against weekends, the energy used on an average day, and what counts as low
+ * and high demand.
  *
  * The averages are calculated at full precision and only rounded (to 3 places,
  * like the Python version) when they are put into the response, so rounding
@@ -77,7 +79,8 @@ public class OverviewService {
                 all.isEmpty() ? null : all.get(0).timestamp().toLocalDate(),
                 all.isEmpty() ? null : all.get(all.size() - 1).timestamp().toLocalDate(),
                 round(average), dailyKwh, busiest, quietest,
-                round(byWeekend.get(false)), round(byWeekend.get(true)), hours, months);
+                round(byWeekend.get(false)), round(byWeekend.get(true)),
+                demandLevels(all), hours, months);
     }
 
     /**
@@ -119,6 +122,30 @@ public class OverviewService {
     private static boolean isWeekend(MeterReading reading) {
         DayOfWeek day = reading.timestamp().getDayOfWeek();
         return day == DayOfWeek.SATURDAY || day == DayOfWeek.SUNDAY;
+    }
+
+    private static DemandLevels demandLevels(List<MeterReading> readings) {
+        if (readings.isEmpty()) {
+            return null;
+        }
+        // Sorted once and used for both percentiles.
+        double[] sorted = readings.stream().mapToDouble(MeterReading::kw).sorted().toArray();
+        return new DemandLevels(round(percentile(sorted, 0.5)), round(percentile(sorted, 0.9)));
+    }
+
+    /**
+     * The value that the given fraction of the sorted numbers fall below:
+     * 0.5 is the median, 0.9 the 90th percentile.
+     *
+     * The position often lands between two values (the median of 4 numbers is
+     * at 1.5), so it takes the matching point on the line between them. This is
+     * the method pandas uses, so the answers match the Python version.
+     */
+    static double percentile(double[] sorted, double fraction) {
+        double position = fraction * (sorted.length - 1);
+        int below = (int) Math.floor(position);
+        int above = (int) Math.ceil(position);
+        return sorted[below] + (sorted[above] - sorted[below]) * (position - below);
     }
 
     private static HourlyAverage toHourly(Optional<Map.Entry<Integer, Double>> entry) {

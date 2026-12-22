@@ -18,6 +18,7 @@ import java.util.Random;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.bhuvan.energypulse.dto.DemandLevels;
 import com.bhuvan.energypulse.dto.HomeRequest;
 import com.bhuvan.energypulse.dto.HourlyAverage;
 import com.bhuvan.energypulse.dto.MonthlyAverage;
@@ -180,6 +181,31 @@ class OverviewServiceTest {
     }
 
     @Test
+    void percentileTakesThePointBetweenTwoValues() {
+        double[] sorted = {1, 2, 3, 4};
+
+        assertThat(OverviewService.percentile(sorted, 0.5)).isEqualTo(2.5);
+        assertThat(OverviewService.percentile(sorted, 0.9)).isCloseTo(3.7, within(1e-9));
+        assertThat(OverviewService.percentile(sorted, 1.0)).isEqualTo(4);
+    }
+
+    @Test
+    void demandLevelsUseTheMedianAnd90thPercentileInAnyOrder() {
+        readings.add(flat, List.of(
+                at("2025-01-01T00:00", 5.0), at("2025-01-01T01:00", 1.0), at("2025-01-01T02:00", 4.0),
+                at("2025-01-01T03:00", 2.0), at("2025-01-01T04:00", 3.0)));
+
+        assertThat(service.overview(flat).levels()).isEqualTo(new DemandLevels(3.0, 4.6));
+    }
+
+    @Test
+    void oneReadingIsItsOwnMedianAnd90thPercentile() {
+        readings.add(flat, List.of(at("2025-01-01T10:00", 1.2)));
+
+        assertThat(service.overview(flat).levels()).isEqualTo(new DemandLevels(1.2, 1.2));
+    }
+
+    @Test
     void homeWithNoReadingsGivesEmptyOverviewNotAnError() {
         OverviewResponse o = service.overview(flat);
 
@@ -192,6 +218,7 @@ class OverviewServiceTest {
         assertThat(o.weekdayKw()).isNull();
         assertThat(o.weekendKw()).isNull();
         assertThat(o.months()).isEmpty();
+        assertThat(o.levels()).isNull();
         assertThat(o.hours()).hasSize(24).allSatisfy(h -> assertThat(h.kw()).isNull());
     }
 
