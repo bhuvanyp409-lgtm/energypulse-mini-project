@@ -2,6 +2,14 @@
 
 Newest first.
 
+## 2026-12-22: Months, weekends and demand levels in the overview
+
+**Added**
+- `GET /api/homes/{id}/overview` now also shows the average kW for each month that has readings. The same month in different years is averaged together.
+- Weekday and weekend averages (`weekdayKw`, `weekendKw`). If a home has no readings for one of them, it is `null` instead of `0`.
+- `dailyKwh`: the energy used on an average day, worked out as the average kW times 24 hours.
+- Demand levels based on the home's own readings: below `lowBelow` (the median) is low, `highFrom` (the 90th percentile) and up is high, and anything between is moderate.
+
 ## 2026-12-21: Hourly usage overview
 
 **Added**

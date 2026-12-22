@@ -53,11 +53,43 @@ class OverviewControllerTest {
     }
 
     @Test
+    void overviewShowsMonthsDailyKwhAndDemandLevels() throws Exception {
+        mvc.perform(post("/api/homes/1/readings").contentType(MediaType.APPLICATION_JSON).content("""
+                [ {"timestamp": "2025-01-04T10:00", "kw": 1.0},
+                  {"timestamp": "2025-02-03T10:00", "kw": 2.0},
+                  {"timestamp": "2025-02-04T10:00", "kw": 3.0} ]"""));
+
+        mvc.perform(get("/api/homes/1/overview"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.months", hasSize(2)))
+                .andExpect(jsonPath("$.months[0].month").value("Jan"))
+                .andExpect(jsonPath("$.months[1].kw").value(2.5))
+                .andExpect(jsonPath("$.dailyKwh").value(48.0))
+                .andExpect(jsonPath("$.weekdayKw").value(2.5))
+                .andExpect(jsonPath("$.weekendKw").value(1.0))
+                .andExpect(jsonPath("$.levels.lowBelow").value(2.0))
+                .andExpect(jsonPath("$.levels.highFrom").value(2.8));
+    }
+
+    @Test
+    void weekdayOnlyReadingsGet200WithNoWeekendAverage() throws Exception {
+        mvc.perform(post("/api/homes/1/readings").contentType(MediaType.APPLICATION_JSON).content("""
+                [ {"timestamp": "2025-01-01T10:00", "kw": 1.0} ]"""));
+
+        mvc.perform(get("/api/homes/1/overview"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.weekdayKw").value(1.0))
+                .andExpect(jsonPath("$.weekendKw").value(nullValue()));
+    }
+
+    @Test
     void homeWithNoReadingsGets200WithEmptyOverview() throws Exception {
         mvc.perform(get("/api/homes/1/overview"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.readings").value(0))
                 .andExpect(jsonPath("$.busiestHour").value(nullValue()))
+                .andExpect(jsonPath("$.levels").value(nullValue()))
+                .andExpect(jsonPath("$.months", hasSize(0)))
                 .andExpect(jsonPath("$.hours", hasSize(24)));
     }
 
