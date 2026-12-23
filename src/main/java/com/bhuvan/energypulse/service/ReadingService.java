@@ -39,8 +39,12 @@ public class ReadingService {
     }
 
     public ReadingsAddedResponse add(long homeId, List<ReadingRequest> requests) {
+        return save(homeId, requests.stream().map(ReadingRequest::toReading).toList());
+    }
+
+    /** Shared by the JSON list and the CSV upload, so both count and replace the same way. */
+    ReadingsAddedResponse save(long homeId, List<MeterReading> toSave) {
         requireHome(homeId);
-        List<MeterReading> toSave = requests.stream().map(ReadingRequest::toReading).toList();
         int replaced = readings.saveAll(homeId, toSave);
         return new ReadingsAddedResponse(homeId, toSave.size() - replaced, replaced, readings.count(homeId));
     }
@@ -69,7 +73,7 @@ public class ReadingService {
         return readings.findBetween(homeId, start, end);
     }
 
-    private void requireHome(long homeId) {
+    void requireHome(long homeId) {
         if (homes.findById(homeId).isEmpty()) {
             throw new HomeNotFoundException(homeId);
         }
