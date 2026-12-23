@@ -3,6 +3,7 @@ package com.bhuvan.energypulse.controller;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -14,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -146,5 +148,45 @@ class ReadingControllerTest {
         mvc.perform(delete("/api/homes/1")).andExpect(status().isNoContent());
 
         mvc.perform(get("/api/homes/1/readings")).andExpect(status().isNotFound());
+    }
+
+    private ResultActions uploadCsv(long homeId, String csv) throws Exception {
+        return mvc.perform(multipart("/api/homes/" + homeId + "/readings/csv")
+                .file(new MockMultipartFile("file", "meter.csv", "text/csv", csv.getBytes())));
+    }
+
+    @Test
+    void csvUploadReturns201WithCounts() throws Exception {
+        uploadCsv(1, "Date;Time;Global_active_power\n16/12/2006;17:24:00;4.216\n16/12/2006;17:25:00;?\n")
+                .andExpect(status().isCreated())
+                .andExpect(header().string("Location", "/api/homes/1/readings"))
+                .andExpect(jsonPath("$.added").value(1))
+                .andExpect(jsonPath("$.skipped").value(1))
+                .andExpect(jsonPath("$.total").value(1));
+
+        mvc.perform(get("/api/homes/1/readings"))
+                .andExpect(jsonPath("$[0].timestamp").value("2006-12-16T17:24:00"));
+    }
+
+    @Test
+    void badCsvReturns400WithTheLineAndSavesNothing() throws Exception {
+        uploadCsv(1, "Timestamp,Power_kW\n2025-01-01 00:00,0.5\n2025-01-01 00:15,lots\n")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Line 3: the power 'lots' isn't a number."));
+
+        mvc.perform(get("/api/homes/1/readings")).andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void csvForUnknownHomeIs404() throws Exception {
+        uploadCsv(42, "Timestamp,Power_kW\n2025-01-01 00:00,0.5\n").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void uploadWithoutAFileIs400() throws Exception {
+        mvc.perform(multipart("/api/homes/1/readings/csv")).andExpect(status().isBadRequest());
+        mvc.perform(post("/api/homes/1/readings/csv").contentType(MediaType.TEXT_PLAIN).content("hello"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Send the CSV as a form upload, in a part named 'file'."));
     }
 }

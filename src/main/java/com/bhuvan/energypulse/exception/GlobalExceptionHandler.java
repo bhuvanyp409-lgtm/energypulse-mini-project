@@ -15,6 +15,9 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 import com.bhuvan.energypulse.dto.ApiError;
 
@@ -71,6 +74,26 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(InvalidDateRangeException.class)
     public ResponseEntity<ApiError> badRange(InvalidDateRangeException ex) {
         return respond(HttpStatus.BAD_REQUEST, ApiError.of(400, ex.getMessage()));
+    }
+
+    /** An uploaded CSV has a line that can't be read; the message says which. */
+    @ExceptionHandler(CsvFormatException.class)
+    public ResponseEntity<ApiError> badCsv(CsvFormatException ex) {
+        return respond(HttpStatus.BAD_REQUEST, ApiError.of(400, ex.getMessage()));
+    }
+
+    /** An upload with no "file" part, or a body that isn't a form upload at all. */
+    @ExceptionHandler({MissingServletRequestPartException.class, MultipartException.class})
+    public ResponseEntity<ApiError> noFile(Exception ex) {
+        return respond(HttpStatus.BAD_REQUEST,
+                ApiError.of(400, "Send the CSV as a form upload, in a part named 'file'."));
+    }
+
+    /** Over spring.servlet.multipart.max-file-size. Spring picks this over noFile() as the closer match. */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiError> tooBig(MaxUploadSizeExceededException ex) {
+        return respond(HttpStatus.CONTENT_TOO_LARGE,
+                ApiError.of(413, "That file is too big. Upload a shorter period, such as one year."));
     }
 
     /** The body wasn't valid JSON, or a value had the wrong type (like "kw": "lots"). */
