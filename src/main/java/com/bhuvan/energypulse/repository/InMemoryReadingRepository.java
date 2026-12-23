@@ -13,7 +13,7 @@ import org.springframework.stereotype.Repository;
 import com.bhuvan.energypulse.model.MeterReading;
 
 /**
- * Keeps readings in memory until we add PostgreSQL (Day 8).
+ * Keeps readings in memory, so they are lost on restart.
  *
  * One map per home: home id -> (time -> kW). The inner map is a
  * ConcurrentSkipListMap, which is a sorted map that is safe for many threads:

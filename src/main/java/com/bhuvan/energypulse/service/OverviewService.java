@@ -30,9 +30,9 @@ import com.bhuvan.energypulse.repository.ReadingRepository;
  * against weekends, the energy used on an average day, and what counts as low
  * and high demand.
  *
- * The averages are calculated at full precision and only rounded (to 3 places,
- * like the Python version) when they are put into the response, so rounding
- * never changes which hour counts as the busiest.
+ * The averages are calculated at full precision and only rounded (to 3 places)
+ * when they are put into the response, so rounding never changes which hour
+ * counts as the busiest.
  */
 @Service
 public class OverviewService {
@@ -139,7 +139,7 @@ public class OverviewService {
      *
      * The position often lands between two values (the median of 4 numbers is
      * at 1.5), so it takes the matching point on the line between them. This is
-     * the method pandas uses, so the answers match the Python version.
+     * also what pandas does by default.
      */
     static double percentile(double[] sorted, double fraction) {
         double position = fraction * (sorted.length - 1);
