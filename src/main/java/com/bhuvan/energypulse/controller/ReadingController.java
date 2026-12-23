@@ -28,23 +28,11 @@ import com.bhuvan.energypulse.dto.ReadingsAddedResponse;
 import com.bhuvan.energypulse.service.CsvUploadService;
 import com.bhuvan.energypulse.service.ReadingService;
 
-/**
- * HTTP layer for a home's meter readings. The home id is in the path, so a
- * reading always belongs to exactly one home.
- *
- *   POST /api/homes/{id}/readings                 add a JSON list     201, 400, 404
- *   POST /api/homes/{id}/readings/csv             upload a CSV file   201, 400, 404, 413
- *   GET  /api/homes/{id}/readings?from=&to=       readings, oldest first   200, 400, 404
- *
- * List<@Valid ReadingRequest>: the @Valid inside the generic type checks every
- * element. Spring runs these "method validation" checks itself and reports
- * failures as HandlerMethodValidationException (see GlobalExceptionHandler).
- */
+/** JSON API for a home's meter readings. */
 @RestController
 @RequestMapping("/api/homes/{homeId}/readings")
 public class ReadingController {
 
-    /** Bigger files go through the CSV upload, not one JSON body. */
     static final int MAX_PER_REQUEST = 10_000;
 
     private final ReadingService service;
@@ -66,7 +54,6 @@ public class ReadingController {
         return ResponseEntity.created(URI.create("/api/homes/" + homeId + "/readings")).body(result);
     }
 
-    /** The file arrives as a form part named "file"; try-with-resources closes it even when a line is bad. */
     @PostMapping("/csv")
     public ResponseEntity<CsvUploadResponse> upload(@PathVariable long homeId, @RequestParam MultipartFile file)
             throws IOException {
@@ -76,7 +63,7 @@ public class ReadingController {
         }
     }
 
-    /** from and to are dates like 2025-01-31; both optional and both inclusive. */
+    /** Both dates are optional and inclusive. */
     @GetMapping
     public List<ReadingResponse> list(
             @PathVariable long homeId,

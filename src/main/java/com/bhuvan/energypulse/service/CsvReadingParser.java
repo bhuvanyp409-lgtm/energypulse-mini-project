@@ -24,15 +24,8 @@ import com.bhuvan.energypulse.exception.CsvFormatException;
 import com.bhuvan.energypulse.model.MeterReading;
 
 /**
- * Reads meter readings from a CSV file. The header decides the layout:
- *
- *   Timestamp,Power_kW              one time column, power in kW
- *   Date;Time;Global_active_power   separate date and time, semicolons
- *   Timestamp,Power_W               power in watts, divided by 1000
- *
- * Other columns are ignored. A row whose power is blank or "?" is a gap in the
- * meter's data, so it is skipped and counted. Anything else that can't be read
- * stops the whole file: a wrong number saved quietly is worse than an error.
+ * Reads meter readings from a CSV file. The header decides the layout.
+ * Rows with a blank or "?" power are skipped; any other bad row rejects the file.
  */
 @Component
 public class CsvReadingParser {
@@ -44,21 +37,19 @@ public class CsvReadingParser {
     private static final Set<String> WATT_NAMES = Set.of("power_w", "w", "watts", "power_watts", "usage_w");
     private static final Set<String> MISSING = Set.of("", "?", "na", "null");
 
-    /** A home never draws this much, so the numbers are probably watts in a kW column. */
+    /** More than a home can draw, so it's probably watts in a kW column. */
     private static final double MAX_KW = 100;
 
-    // STRICT refuses dates like 31/02/2025 instead of moving them to the 28th.
-    // It needs "uuuu" for the year, because "yyyy" would also want AD or BC.
+    // STRICT rejects dates like 31/02/2025. It needs uuuu, not yyyy.
     private static final DateTimeFormatter YEAR_FIRST =
             DateTimeFormatter.ofPattern("uuuu-M-d H:mm[:ss]").withResolverStyle(ResolverStyle.STRICT);
     private static final DateTimeFormatter DAY_FIRST =
             DateTimeFormatter.ofPattern("d/M/uuuu H:mm[:ss]").withResolverStyle(ResolverStyle.STRICT);
 
-    /** Where to find each value in a row. time is -1 when the date column already includes the time. */
+    /** time is -1 when the date column includes the time. */
     private record Layout(String separator, int columns, int date, int time, int power, boolean watts) {
     }
 
-    /** Reads line by line, so the text of a big file is never all in memory at once. */
     public ParsedCsv parse(InputStream in) throws IOException {
         BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
         String header = reader.readLine();
@@ -77,7 +68,7 @@ public class CsvReadingParser {
                 continue;
             }
             List<String> cells = split(line, layout.separator());
-            // Checked exactly: "0,57" in a comma file is an extra column, and would be read as 0 kW.
+            // Otherwise "0,57" in a comma file would be read as 0 kW.
             if (cells.size() != layout.columns()) {
                 throw new CsvFormatException(lineNumber, "expected " + layout.columns()
                         + " columns like the header, but found " + cells.size() + ".");
@@ -97,7 +88,7 @@ public class CsvReadingParser {
     }
 
     private static Layout readHeader(String header) {
-        // Excel starts UTF-8 files with an invisible mark, which would become part of the first name.
+        // Excel adds a BOM to UTF-8 files.
         String text = header.startsWith("\uFEFF") ? header.substring(1) : header;
         String separator = text.contains(";") ? ";" : ",";
         List<String> names = split(text, separator).stream().map(CsvReadingParser::simplify).toList();
@@ -137,7 +128,7 @@ public class CsvReadingParser {
     private static double readKw(String text, boolean watts, int lineNumber) {
         double kw;
         try {
-            // BigDecimal, because Double.parseDouble also accepts "NaN" and "Infinity".
+            // Double.parseDouble would accept "NaN" and "Infinity".
             BigDecimal value = new BigDecimal(text);
             kw = (watts ? value.movePointLeft(3) : value).doubleValue();
         } catch (NumberFormatException e) {
@@ -153,7 +144,7 @@ public class CsvReadingParser {
         return kw;
     }
 
-    /** The -1 keeps empty cells at the end of a row, so the column count stays right. */
+    /** -1 keeps empty cells at the end of the row. */
     private static List<String> split(String line, String separator) {
         return Arrays.stream(line.split(Pattern.quote(separator), -1)).map(CsvReadingParser::unquote).toList();
     }
@@ -164,7 +155,6 @@ public class CsvReadingParser {
         return quoted ? text.substring(1, text.length() - 1).strip() : text;
     }
 
-    /** "Power (kW)" and "power_kw" count as the same column name. */
     private static String simplify(String name) {
         return name.toLowerCase(Locale.ROOT).replaceAll("[()]", "").strip().replaceAll("\\s+", "_");
     }
@@ -178,7 +168,6 @@ public class CsvReadingParser {
         return -1;
     }
 
-    /** Keeps an error message readable when the file isn't really a CSV. */
     private static String shorten(String text) {
         return text.length() <= 40 ? text : text.substring(0, 40) + "...";
     }

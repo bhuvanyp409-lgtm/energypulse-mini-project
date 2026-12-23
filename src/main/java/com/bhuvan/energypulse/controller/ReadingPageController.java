@@ -33,17 +33,7 @@ import com.bhuvan.energypulse.service.ReadingService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
-/**
- * The readings web page for one home (templates/readings.html).
- *
- *   GET  /homes/{id}/readings?from=&to=   list readings; the date filter is a plain GET form
- *   POST /homes/{id}/readings             add one reading from the form, then redirect back
- *   POST /homes/{id}/readings/csv         upload a CSV file, then redirect back
- *
- * Errors are shown on the page, not as JSON: an unknown home sends you back to
- * the homes list with a message; a reversed date range shows a message above
- * the table.
- */
+/** The readings page for one home. */
 @Controller
 public class ReadingPageController {
 
@@ -113,9 +103,8 @@ public class ReadingPageController {
     }
 
     /**
-     * A file over the size limit fails before upload() runs, so it can't be
-     * caught there. An @ExceptionHandler can't take a @PathVariable, so the
-     * home id comes from the path variables Spring stored on the request.
+     * Too-big files fail before upload() runs. The home id is read from the request
+     * because an @ExceptionHandler can't take a @PathVariable.
      */
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public String tooBig(HttpServletRequest request, RedirectAttributes redirect) {

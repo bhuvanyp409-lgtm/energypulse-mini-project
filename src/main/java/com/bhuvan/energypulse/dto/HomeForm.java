@@ -3,11 +3,7 @@ package com.bhuvan.energypulse.dto;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-/**
- * The "Add a home" form on the web page. A normal class with getters and
- * setters (not a record) because Thymeleaf's th:field binds through them.
- * The rules match HomeRequest, which the JSON API uses.
- */
+/** The "Add a home" form. A class, not a record, because th:field needs setters. */
 public class HomeForm {
 
     @NotBlank(message = "Enter a name for this home.")

@@ -7,13 +7,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 
-/**
- * The "Add a reading" form on a home's readings page. Getters and setters
- * because Thymeleaf binds through them; same rules as ReadingRequest.
- *
- * @DateTimeFormat tells Spring how to read the text from the browser's
- * datetime-local box ("2025-01-01T19:30") into a LocalDateTime.
- */
+/** The "Add a reading" form. A class, not a record, because th:field needs setters. */
 public class ReadingForm {
 
     @NotNull(message = "Pick the date and time of the reading.")

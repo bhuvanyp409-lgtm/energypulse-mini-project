@@ -13,13 +13,7 @@ import org.springframework.stereotype.Repository;
 
 import com.bhuvan.energypulse.model.Home;
 
-/**
- * Keeps homes in memory, so they are lost on restart.
- *
- * ConcurrentHashMap and AtomicLong because Tomcat serves requests on many
- * threads at once: two people adding a home at the same moment must still get
- * different ids.
- */
+/** Keeps homes in memory, so they are lost on restart. */
 @Repository
 public class InMemoryHomeRepository implements HomeRepository {
 

@@ -3,13 +3,7 @@ package com.bhuvan.energypulse.model;
 import java.time.Instant;
 import java.util.Objects;
 
-/**
- * A household whose meter readings we analyse.
- *
- * Fields are private and changed only through methods (encapsulation).
- * equals() and hashCode() use the id alone, so two Home objects with the same
- * id are treated as the same home in a HashMap or HashSet.
- */
+/** A household. Two homes are equal if they have the same id. */
 public class Home {
 
     private final long id;

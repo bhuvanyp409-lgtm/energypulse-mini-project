@@ -20,7 +20,6 @@ import com.bhuvan.energypulse.dto.ParsedCsv;
 import com.bhuvan.energypulse.exception.CsvFormatException;
 import com.bhuvan.energypulse.model.MeterReading;
 
-/** The three file layouts, and the line number and problem for files that can't be read. */
 class CsvReadingParserTest {
 
     private final CsvReadingParser parser = new CsvReadingParser();

@@ -7,13 +7,7 @@ import jakarta.validation.constraints.PositiveOrZero;
 
 import com.bhuvan.energypulse.model.MeterReading;
 
-/**
- * One reading in the JSON list a client sends:
- * { "timestamp": "2025-01-01T00:15", "kw": 0.69 }
- *
- * kw is a Double (not double) so a missing value arrives as null and @NotNull
- * can report it, instead of silently becoming 0.0.
- */
+/** kw is a Double so that a missing value is null and @NotNull can catch it. */
 public record ReadingRequest(
         @NotNull(message = "Give the time of the reading, like 2025-01-01T00:15.")
         LocalDateTime timestamp,

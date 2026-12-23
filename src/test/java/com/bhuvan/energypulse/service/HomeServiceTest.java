@@ -16,7 +16,6 @@ import com.bhuvan.energypulse.exception.HomeNotFoundException;
 import com.bhuvan.energypulse.repository.InMemoryHomeRepository;
 import com.bhuvan.energypulse.repository.InMemoryReadingRepository;
 
-/** Plain unit tests: no Spring, just the service and a real in-memory repository. */
 class HomeServiceTest {
 
     private static final Instant NOW = Instant.parse("2027-02-20T10:00:00Z");

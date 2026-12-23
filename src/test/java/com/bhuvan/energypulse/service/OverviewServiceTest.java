@@ -29,7 +29,6 @@ import com.bhuvan.energypulse.model.MeterReading;
 import com.bhuvan.energypulse.repository.InMemoryHomeRepository;
 import com.bhuvan.energypulse.repository.InMemoryReadingRepository;
 
-/** Plain unit tests for the overview, with real in-memory repositories. */
 class OverviewServiceTest {
 
     private ReadingService readings;
@@ -51,10 +50,7 @@ class OverviewServiceTest {
         return new ReadingRequest(LocalDateTime.parse(time), kw);
     }
 
-    /**
-     * The same hourly averages written with a plain loop and two HashMaps
-     * (sum and count per hour). Used only to check the stream version.
-     */
+    /** The same averages with a plain loop, to check the stream version. */
     private static Map<Integer, Double> hourlyAveragesWithLoop(List<MeterReading> list) {
         Map<Integer, Double> sums = new HashMap<>();
         Map<Integer, Integer> counts = new HashMap<>();
@@ -72,8 +68,7 @@ class OverviewServiceTest {
 
     @Test
     void loopAndStreamGiveTheSameHourlyAverages() {
-        // Two weeks of 15-minute readings with random values, but a fixed seed
-        // so the test gives the same data every run. Skip 3 am to leave a gap.
+        // Fixed seed, and no readings at 3 am.
         Random random = new Random(42);
         List<MeterReading> list = new ArrayList<>();
         LocalDateTime t = LocalDateTime.parse("2025-01-01T00:00");
@@ -87,8 +82,7 @@ class OverviewServiceTest {
         Map<Integer, Double> loop = hourlyAveragesWithLoop(list);
 
         assertThat(stream.keySet()).isEqualTo(loop.keySet()).hasSize(23).doesNotContain(3);
-        // averagingDouble adds up a little more carefully than "sum += x", so
-        // compare with a tiny tolerance instead of exact equality.
+        // The two add up in different ways, so allow a tiny difference.
         loop.forEach((hour, kw) -> assertThat(stream.get(hour)).isCloseTo(kw, within(1e-9)));
     }
 

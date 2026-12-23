@@ -19,18 +19,7 @@ import com.bhuvan.energypulse.dto.HomeRequest;
 import com.bhuvan.energypulse.dto.HomeResponse;
 import com.bhuvan.energypulse.service.HomeService;
 
-/**
- * HTTP layer for homes.
- *
- *   GET    /api/homes        list homes                 200
- *   POST   /api/homes        add a home                 201 + Location header
- *   GET    /api/homes/{id}   one home                   200, or 404
- *   PUT    /api/homes/{id}   change name or city        200, or 404
- *   DELETE /api/homes/{id}   remove a home              204, or 404
- *
- * @Valid runs the rules on HomeRequest; a bad body becomes a 400 in
- * GlobalExceptionHandler before this code runs.
- */
+/** JSON API for homes. */
 @RestController
 @RequestMapping("/api/homes")
 public class HomeController {

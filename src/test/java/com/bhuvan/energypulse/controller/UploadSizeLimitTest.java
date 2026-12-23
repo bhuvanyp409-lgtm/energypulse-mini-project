@@ -15,10 +15,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import com.bhuvan.energypulse.dto.HomeRequest;
 import com.bhuvan.energypulse.service.HomeService;
 
-/**
- * Files over the size limit. MockMvc has no real server, so it never applies
- * the limit; this starts Tomcat on a free port with a 1 KB limit instead.
- */
+/** MockMvc doesn't apply the upload limit, so this runs a real Tomcat with a 1 KB one. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "spring.servlet.multipart.max-file-size=1KB")
 class UploadSizeLimitTest {

@@ -12,15 +12,7 @@ import org.springframework.stereotype.Repository;
 
 import com.bhuvan.energypulse.model.MeterReading;
 
-/**
- * Keeps readings in memory, so they are lost on restart.
- *
- * One map per home: home id -> (time -> kW). The inner map is a
- * ConcurrentSkipListMap, which is a sorted map that is safe for many threads:
- *  - sorted by time, so readings come back oldest first for free;
- *  - subMap(from, to) gives a date range without scanning every reading;
- *  - the time is the key, so the same time twice keeps one value (the newest).
- */
+/** Keeps readings in memory, sorted by time, so they are lost on restart. */
 @Repository
 public class InMemoryReadingRepository implements ReadingRepository {
 
@@ -32,7 +24,6 @@ public class InMemoryReadingRepository implements ReadingRepository {
                 byHome.computeIfAbsent(homeId, id -> new ConcurrentSkipListMap<>());
         int replaced = 0;
         for (MeterReading reading : readings) {
-            // put() returns the old value, or null if this time was new.
             if (series.put(reading.timestamp(), reading.kw()) != null) {
                 replaced++;
             }
@@ -69,7 +60,6 @@ public class InMemoryReadingRepository implements ReadingRepository {
         byHome.remove(homeId);
     }
 
-    /** The home's readings, or an empty map if it has none yet (never null). */
     private NavigableMap<LocalDateTime, Double> series(long homeId) {
         return byHome.getOrDefault(homeId, new ConcurrentSkipListMap<>());
     }

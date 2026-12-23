@@ -19,7 +19,6 @@ import com.bhuvan.energypulse.exception.HomeNotFoundException;
 import com.bhuvan.energypulse.repository.InMemoryHomeRepository;
 import com.bhuvan.energypulse.repository.InMemoryReadingRepository;
 
-/** Uploading a file into a home: what gets counted, and what is saved when it fails. */
 class CsvUploadServiceTest {
 
     private ReadingService readings;

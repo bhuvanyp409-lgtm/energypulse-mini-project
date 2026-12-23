@@ -11,17 +11,6 @@ import com.bhuvan.energypulse.model.Home;
 import com.bhuvan.energypulse.repository.HomeRepository;
 import com.bhuvan.energypulse.repository.ReadingRepository;
 
-/**
- * Business rules for homes. The controller only handles HTTP; the repository
- * only stores data; decisions live here.
- *
- * The repository arrives through the constructor (constructor injection):
- * Spring creates the InMemoryHomeRepository bean and passes it in. This makes
- * the service easy to test with a fake repository.
- *
- * It also gets the ReadingRepository so that deleting a home deletes its
- * readings too; otherwise they would stay in memory with no home to own them.
- */
 @Service
 public class HomeService {
 

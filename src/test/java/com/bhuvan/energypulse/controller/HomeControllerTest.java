@@ -17,11 +17,6 @@ import org.springframework.http.MediaType;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
 
-/**
- * Starts the whole application and sends real HTTP requests through MockMvc,
- * checking status codes and JSON. DirtiesContext gives each test a fresh,
- * empty in-memory repository.
- */
 @SpringBootTest
 @AutoConfigureMockMvc
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)

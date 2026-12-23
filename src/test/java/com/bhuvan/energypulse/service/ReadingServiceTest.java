@@ -23,7 +23,6 @@ import com.bhuvan.energypulse.exception.InvalidDateRangeException;
 import com.bhuvan.energypulse.repository.InMemoryHomeRepository;
 import com.bhuvan.energypulse.repository.InMemoryReadingRepository;
 
-/** Plain unit tests for the reading rules, with real in-memory repositories. */
 class ReadingServiceTest {
 
     private HomeService homes;

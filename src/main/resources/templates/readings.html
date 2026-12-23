@@ -1,6 +1,4 @@
 <!DOCTYPE html>
-<!-- One home's meter readings. Filled in by ReadingPageController; the date
-     filter is a GET form, so the chosen range stays in the address bar. -->
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="utf-8">
@@ -29,7 +27,6 @@
 
       <p class="notice" th:if="${message}" th:text="${message}" role="status"></p>
 
-      <!-- multipart/form-data is what makes the browser send the file itself, not just its name -->
       <form class="add-form" th:action="@{/homes/{id}/readings/csv(id=${home.id})}" method="post" enctype="multipart/form-data">
         <label><span>CSV file from your meter</span>
           <input type="file" name="file" accept=".csv,text/csv" th:classappend="${uploadError} ? 'invalid'">
