@@ -36,5 +36,5 @@ What's done and what's next. Each item is finished when its check passes and the
 ## Deployment
 
 - [ ] Multi-stage `Dockerfile`; `docker-compose.yml` with the app and PostgreSQL. *Check:* `docker compose up` runs everything from a clean checkout.
-- [ ] GitHub Actions build and test on every push; status badge. *Check:* A failing test fails the build.
+- [x] GitHub Actions build and test on every push; status badge. *Check:* A failing test fails the build.
 - [ ] Architecture diagram and screenshots in the README; AWS deployment (EC2 + RDS). *Check:* The app runs from the README instructions alone.

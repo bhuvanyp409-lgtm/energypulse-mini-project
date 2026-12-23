@@ -1,5 +1,7 @@
 # EnergyPulse: Smart Meter Energy Analytics
 
+[![Tests](https://github.com/bhuvanyp409-lgtm/energypulse-mini-project/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/bhuvanyp409-lgtm/energypulse-mini-project/actions/workflows/tests.yml)
+
 **Mini project · Java and Spring Boot · Bhuvan P**
 
 A smart meter records how much power a home is using every few minutes, but the raw numbers don't tell you much. EnergyPulse turns them into answers: when a home uses the most power, how that changes across the week and the year, what it costs, and how much it is likely to use at a given date and hour.
@@ -70,7 +72,7 @@ browser ──► controller ──► service ──► repository
 ## Project structure
 
 ```
-energypulse-java/
+energypulse-mini-project/
 ├── pom.xml                         Maven: dependencies and build
 ├── src/main/java/com/bhuvan/energypulse/
 │   ├── EnergyPulseApplication.java Starts the app
@@ -129,7 +131,9 @@ energypulse-java/
 ├── docs/
 │   ├── ROADMAP.md                  What's done and what's next
 │   └── spring-boot-4-notes.md      Differences from Spring Boot 3 tutorials
+├── .github/workflows/tests.yml     Runs the tests on every push
 ├── CHANGELOG.md                    What changed, newest first
+├── LICENSE                         MIT
 └── samples/                        Example meter data (CSV)
 ```
 
@@ -138,3 +142,7 @@ New features follow the same folders: the readings feature added `controller/Rea
 ## Tech
 
 Java 17, Spring Boot 4.2, Spring MVC, Java Streams, Thymeleaf, HTML and CSS, Maven, Bean Validation, JUnit 5, AssertJ, MockMvc.
+
+## License
+
+[MIT](LICENSE)
