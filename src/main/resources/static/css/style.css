@@ -87,3 +87,5 @@ h2 { font-size: 1.4rem; margin: 0 0 0.75rem; }
 .readings th { background: var(--page); font-size: 0.9rem; color: var(--ink-soft); }
 .readings .num { text-align: right; font-variant-numeric: tabular-nums; }
 .note { color: var(--ink-soft); font-size: 0.95rem; }
+.add-form + .add-form { margin-top: 1rem; }
+.hint { font-weight: 400; font-size: 0.9rem; color: var(--ink-soft); }

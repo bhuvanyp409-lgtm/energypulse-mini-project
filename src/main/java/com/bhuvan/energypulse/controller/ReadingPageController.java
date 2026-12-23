@@ -1,25 +1,36 @@
 package com.bhuvan.energypulse.controller;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.HandlerMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.bhuvan.energypulse.dto.CsvUploadResponse;
 import com.bhuvan.energypulse.dto.ReadingForm;
+import com.bhuvan.energypulse.exception.CsvFormatException;
 import com.bhuvan.energypulse.exception.HomeNotFoundException;
 import com.bhuvan.energypulse.exception.InvalidDateRangeException;
+import com.bhuvan.energypulse.service.CsvUploadService;
 import com.bhuvan.energypulse.service.HomeService;
 import com.bhuvan.energypulse.service.ReadingService;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
 /**
@@ -27,6 +38,7 @@ import jakarta.validation.Valid;
  *
  *   GET  /homes/{id}/readings?from=&to=   list readings; the date filter is a plain GET form
  *   POST /homes/{id}/readings             add one reading from the form, then redirect back
+ *   POST /homes/{id}/readings/csv         upload a CSV file, then redirect back
  *
  * Errors are shown on the page, not as JSON: an unknown home sends you back to
  * the homes list with a message; a reversed date range shows a message above
@@ -37,10 +49,12 @@ public class ReadingPageController {
 
     private final HomeService homes;
     private final ReadingService readings;
+    private final CsvUploadService uploads;
 
-    public ReadingPageController(HomeService homes, ReadingService readings) {
+    public ReadingPageController(HomeService homes, ReadingService readings, CsvUploadService uploads) {
         this.homes = homes;
         this.readings = readings;
+        this.uploads = uploads;
     }
 
     @GetMapping("/homes/{id}/readings")
@@ -77,6 +91,50 @@ public class ReadingPageController {
         }
         redirect.addFlashAttribute("message", "Saved " + form.getKw() + " kW at " + form.getTimestamp() + ".");
         return "redirect:/homes/" + id + "/readings";
+    }
+
+    @PostMapping("/homes/{id}/readings/csv")
+    public String upload(@PathVariable long id, @RequestParam(required = false) MultipartFile file,
+                         RedirectAttributes redirect) throws IOException {
+        // Pressing Upload without choosing a file still sends an empty one.
+        if (file == null || file.isEmpty()) {
+            redirect.addFlashAttribute("uploadError", "Choose a CSV file with readings in it.");
+            return "redirect:/homes/" + id + "/readings";
+        }
+        try (InputStream in = file.getInputStream()) {
+            redirect.addFlashAttribute("message", describe(uploads.upload(id, in)));
+        } catch (CsvFormatException e) {
+            redirect.addFlashAttribute("uploadError", e.getMessage() + " Nothing was saved.");
+        } catch (HomeNotFoundException e) {
+            redirect.addFlashAttribute("error", "That home doesn't exist any more.");
+            return "redirect:/";
+        }
+        return "redirect:/homes/" + id + "/readings";
+    }
+
+    /**
+     * A file over the size limit fails before upload() runs, so it can't be
+     * caught there. An @ExceptionHandler can't take a @PathVariable, so the
+     * home id comes from the path variables Spring stored on the request.
+     */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public String tooBig(HttpServletRequest request, RedirectAttributes redirect) {
+        Map<?, ?> path = (Map<?, ?>) request.getAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE);
+        redirect.addFlashAttribute("uploadError",
+                "That file is too big. Upload a shorter period, such as one year.");
+        return "redirect:/homes/" + path.get("id") + "/readings";
+    }
+
+    /** e.g. "Uploaded: 4032 added, 12 replaced, 3 skipped with no power value." */
+    private static String describe(CsvUploadResponse result) {
+        String text = "Uploaded: " + result.added() + " added";
+        if (result.replaced() > 0) {
+            text += ", " + result.replaced() + " replaced";
+        }
+        if (result.skipped() > 0) {
+            text += ", " + result.skipped() + " skipped with no power value";
+        }
+        return text + ".";
     }
 
     private void fill(Model model, long id, LocalDate from, LocalDate to) {
