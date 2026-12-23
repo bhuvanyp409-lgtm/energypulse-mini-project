@@ -21,13 +21,23 @@
 
     <section>
       <h1 th:text="${home.name}">Home name</h1>
-      <p class="lead" th:if="${summary.stored == 0}">No readings yet. Add one below, or send a list to the API.</p>
+      <p class="lead" th:if="${summary.stored == 0}">No readings yet. Upload a CSV file or add one below.</p>
       <p class="lead" th:unless="${summary.stored == 0}"
          th:text="${summary.stored} + (${summary.stored == 1} ? ' reading' : ' readings') + ' stored, from '
                   + ${#temporals.format(summary.first, 'd MMM yyyy, HH:mm')} + ' to '
                   + ${#temporals.format(summary.last, 'd MMM yyyy, HH:mm')} + '.'">Readings stored.</p>
 
       <p class="notice" th:if="${message}" th:text="${message}" role="status"></p>
+
+      <!-- multipart/form-data is what makes the browser send the file itself, not just its name -->
+      <form class="add-form" th:action="@{/homes/{id}/readings/csv(id=${home.id})}" method="post" enctype="multipart/form-data">
+        <label><span>CSV file from your meter</span>
+          <input type="file" name="file" accept=".csv,text/csv" th:classappend="${uploadError} ? 'invalid'">
+          <span class="field-error" th:if="${uploadError}" th:text="${uploadError}" role="alert"></span>
+          <span class="hint">Columns: Timestamp and Power_kW (or Power_W), or Date, Time and Global_active_power.</span>
+        </label>
+        <button type="submit">Upload</button>
+      </form>
 
       <form class="add-form" th:action="@{/homes/{id}/readings(id=${home.id})}" th:object="${readingForm}" method="post" novalidate>
         <label><span>Date and time</span>

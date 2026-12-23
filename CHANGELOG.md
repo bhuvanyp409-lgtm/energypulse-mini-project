@@ -2,6 +2,15 @@
 
 Newest first.
 
+## 2026-12-23: Upload readings from a CSV file
+
+**Added**
+- `POST /api/homes/{id}/readings/csv` loads a CSV file into a home, and the readings page has an upload form that does the same.
+- Three layouts work as they are: `Timestamp,Power_kW`, `Date;Time;Global_active_power`, and power in watts (`Power_W`), which is converted to kW. Dates can be `2025-01-31` or `31/1/2025` (day first).
+- If a line can't be read, the error gives its number and the problem, for example `Line 3: the power 'lots' isn't a number.` Nothing from that file is saved.
+- Rows with no power value (blank or `?`) are skipped, and the reply says how many.
+- Files can be up to 60 MB. A bigger one gets a clear 413 error.
+
 ## 2026-12-22: Months, weekends and demand levels in the overview
 
 **Added**

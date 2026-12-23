@@ -1,5 +1,7 @@
 package com.bhuvan.energypulse.controller;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.time.LocalDate;
 import java.util.List;
@@ -13,14 +15,17 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Size;
 
+import com.bhuvan.energypulse.dto.CsvUploadResponse;
 import com.bhuvan.energypulse.dto.ReadingRequest;
 import com.bhuvan.energypulse.dto.ReadingResponse;
 import com.bhuvan.energypulse.dto.ReadingsAddedResponse;
+import com.bhuvan.energypulse.service.CsvUploadService;
 import com.bhuvan.energypulse.service.ReadingService;
 
 /**
@@ -28,6 +33,7 @@ import com.bhuvan.energypulse.service.ReadingService;
  * reading always belongs to exactly one home.
  *
  *   POST /api/homes/{id}/readings                 add a JSON list     201, 400, 404
+ *   POST /api/homes/{id}/readings/csv             upload a CSV file   201, 400, 404, 413
  *   GET  /api/homes/{id}/readings?from=&to=       readings, oldest first   200, 400, 404
  *
  * List<@Valid ReadingRequest>: the @Valid inside the generic type checks every
@@ -38,13 +44,15 @@ import com.bhuvan.energypulse.service.ReadingService;
 @RequestMapping("/api/homes/{homeId}/readings")
 public class ReadingController {
 
-    /** Bigger files go through the CSV upload (Day 5), not one JSON body. */
+    /** Bigger files go through the CSV upload, not one JSON body. */
     static final int MAX_PER_REQUEST = 10_000;
 
     private final ReadingService service;
+    private final CsvUploadService uploads;
 
-    public ReadingController(ReadingService service) {
+    public ReadingController(ReadingService service, CsvUploadService uploads) {
         this.service = service;
+        this.uploads = uploads;
     }
 
     @PostMapping
@@ -56,6 +64,16 @@ public class ReadingController {
             List<@Valid ReadingRequest> readings) {
         ReadingsAddedResponse result = service.add(homeId, readings);
         return ResponseEntity.created(URI.create("/api/homes/" + homeId + "/readings")).body(result);
+    }
+
+    /** The file arrives as a form part named "file"; try-with-resources closes it even when a line is bad. */
+    @PostMapping("/csv")
+    public ResponseEntity<CsvUploadResponse> upload(@PathVariable long homeId, @RequestParam MultipartFile file)
+            throws IOException {
+        try (InputStream in = file.getInputStream()) {
+            CsvUploadResponse result = uploads.upload(homeId, in);
+            return ResponseEntity.created(URI.create("/api/homes/" + homeId + "/readings")).body(result);
+        }
     }
 
     /** from and to are dates like 2025-01-31; both optional and both inclusive. */

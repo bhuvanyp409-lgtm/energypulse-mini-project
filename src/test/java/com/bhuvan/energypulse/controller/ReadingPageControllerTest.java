@@ -2,6 +2,7 @@ package com.bhuvan.energypulse.controller;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
@@ -14,8 +15,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 /** The readings page: rendering, the add form, and the date filter. */
 @SpringBootTest
@@ -92,5 +95,48 @@ class ReadingPageControllerTest {
         mvc.perform(get("/homes/42/readings"))
                 .andExpect(redirectedUrl("/"))
                 .andExpect(flash().attribute("error", "That home doesn't exist any more."));
+    }
+
+    private ResultActions uploadCsv(long homeId, String csv) throws Exception {
+        return mvc.perform(multipart("/homes/" + homeId + "/readings/csv")
+                .file(new MockMultipartFile("file", "meter.csv", "text/csv", csv.getBytes())));
+    }
+
+    @Test
+    void pageHasAnUploadForm() throws Exception {
+        mvc.perform(get("/homes/1/readings"))
+                .andExpect(content().string(containsString("action=\"/homes/1/readings/csv\"")))
+                .andExpect(content().string(containsString("enctype=\"multipart/form-data\"")));
+    }
+
+    @Test
+    void uploadingACsvRedirectsWithTheCounts() throws Exception {
+        uploadCsv(1, "Timestamp,Power_W\n2025-01-01 19:30,1250\n2025-01-01 19:45,?\n")
+                .andExpect(redirectedUrl("/homes/1/readings"))
+                .andExpect(flash().attribute("message", "Uploaded: 1 added, 1 skipped with no power value."));
+
+        mvc.perform(get("/homes/1/readings")).andExpect(content().string(containsString("1.250")));
+    }
+
+    @Test
+    void badCsvShowsTheLineNextToTheFileBox() throws Exception {
+        String problem = "Line 2: the power 'lots' isn't a number. Nothing was saved.";
+        uploadCsv(1, "Timestamp,Power_kW\n2025-01-01 19:30,lots\n")
+                .andExpect(redirectedUrl("/homes/1/readings"))
+                .andExpect(flash().attribute("uploadError", problem));
+
+        mvc.perform(get("/homes/1/readings").flashAttr("uploadError", problem))
+                .andExpect(content().string(containsString("Line 2: the power &#39;lots&#39; isn&#39;t a number.")));
+    }
+
+    @Test
+    void uploadWithNoFileChosenAsksForOne() throws Exception {
+        uploadCsv(1, "").andExpect(redirectedUrl("/homes/1/readings"))
+                .andExpect(flash().attribute("uploadError", "Choose a CSV file with readings in it."));
+    }
+
+    @Test
+    void uploadToUnknownHomeGoesBackToTheList() throws Exception {
+        uploadCsv(42, "Timestamp,Power_kW\n2025-01-01 19:30,1\n").andExpect(redirectedUrl("/"));
     }
 }

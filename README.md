@@ -6,7 +6,7 @@ A smart meter records how much power a home is using every few minutes, but the 
 
 You add your homes, load their meter readings, and the app works out the patterns. Later it will forecast usage and flag readings that look unusual.
 
-**Status:** homes, meter readings and the full usage overview (hours, months, weekday vs weekend, daily kWh, demand levels) work; homes and readings also have web pages. Next up is uploading readings from a CSV file. See the [roadmap](docs/ROADMAP.md) for what's planned and the [changelog](CHANGELOG.md) for what's changed.
+**Status:** homes, meter readings, CSV upload and the full usage overview (hours, months, weekday vs weekend, daily kWh, demand levels) work; homes and readings also have web pages. Next up is a page for each home showing its daily pattern. See the [roadmap](docs/ROADMAP.md) for what's planned and the [changelog](CHANGELOG.md) for what's changed.
 
 ## Run it
 
@@ -29,7 +29,7 @@ Built in Java with Spring MVC and Thymeleaf, styled with plain CSS. There's no J
 | Page | What it does |
 |---|---|
 | `/` | List your homes, add one, delete one |
-| `/homes/{id}/readings` | A home's readings in a table, filtered by date; add one reading |
+| `/homes/{id}/readings` | A home's readings in a table, filtered by date; upload a CSV file or add one reading |
 
 ## API so far
 
@@ -41,8 +41,17 @@ Built in Java with Spring MVC and Thymeleaf, styled with plain CSS. There's no J
 | PUT | `/api/homes/{id}` | Change its name or city | 200 / 404 |
 | DELETE | `/api/homes/{id}` | Remove it and its readings | 204 / 404 |
 | POST | `/api/homes/{id}/readings` | Add readings: `[{"timestamp": "2025-01-01T00:15", "kw": 0.69}]` (up to 10,000; same time again replaces the old value) | 201 / 400 / 404 |
+| POST | `/api/homes/{id}/readings/csv` | Upload a CSV file (form part `file`, up to 60 MB) | 201 / 400 / 404 / 413 |
 | GET | `/api/homes/{id}/readings?from=2025-01-01&to=2025-01-31` | Readings, oldest first; `from` and `to` are optional whole days | 200 / 400 / 404 |
 | GET | `/api/homes/{id}/overview` | Average kW by hour and by month, busiest and quietest hour, weekday vs weekend, daily kWh, demand levels | 200 / 404 |
+
+Try the upload with the sample file, after adding a home:
+
+```bash
+curl -F "file=@samples/example_flat_15min.csv" http://localhost:8080/api/homes/1/readings/csv
+```
+
+The header line decides how a CSV is read: `Timestamp,Power_kW`, `Date;Time;Global_active_power`, or `Power_W` for watts. Other columns are ignored.
 
 Errors always look like this:
 
@@ -72,6 +81,8 @@ energypulse-java/
 │   │   ├── ReadingController.java      JSON API: /api/homes/{id}/readings
 │   │   └── ReadingPageController.java  Web page: /homes/{id}/readings
 │   ├── service/                    Business rules
+│   │   ├── CsvReadingParser.java       CSV text to readings, line numbers in errors
+│   │   ├── CsvUploadService.java       Saves a file only if all of it is valid
 │   │   ├── HomeService.java
 │   │   ├── OverviewService.java        Averages with streams + groupingBy, percentiles
 │   │   └── ReadingService.java         Date ranges, home must exist
@@ -90,6 +101,8 @@ energypulse-java/
 │   │   ├── ReadingRequest.java         JSON in (one reading)
 │   │   ├── ReadingResponse.java        JSON out (one reading)
 │   │   ├── ReadingsAddedResponse.java  JSON out: added / replaced / total
+│   │   ├── CsvUploadResponse.java      JSON out: added / replaced / skipped / total
+│   │   ├── ParsedCsv.java              What the CSV parser found
 │   │   ├── ReadingForm.java            Web form in
 │   │   ├── ReadingSummary.java         What the readings page shows
 │   │   ├── OverviewResponse.java       JSON out: the usage overview
@@ -100,6 +113,7 @@ energypulse-java/
 │   ├── exception/                  Errors and how they're reported
 │   │   ├── HomeNotFoundException.java
 │   │   ├── InvalidDateRangeException.java
+│   │   ├── CsvFormatException.java
 │   │   └── GlobalExceptionHandler.java
 │   └── config/                     Beans Spring should create
 │       └── TimeConfig.java             The Clock
