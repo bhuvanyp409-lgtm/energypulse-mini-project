@@ -4,11 +4,9 @@
 
 **Mini project · Java and Spring Boot · Bhuvan P**
 
-A smart meter records how much power a home is using every few minutes, but the raw numbers don't tell you much. EnergyPulse turns them into answers: when a home uses the most power, how that changes across the week and the year, what it costs, and how much it is likely to use at a given date and hour.
+EnergyPulse takes the readings from a home's smart meter and shows when it uses the most power, how that changes over the week and the year, and what counts as high demand for that home. Costs, forecasts and unusual-reading alerts are planned.
 
-You add your homes, load their meter readings, and the app works out the patterns. Later it will forecast usage and flag readings that look unusual.
-
-**Status:** homes, meter readings, CSV upload and the full usage overview (hours, months, weekday vs weekend, daily kWh, demand levels) work; homes and readings also have web pages. Next up is a page for each home showing its daily pattern. See the [roadmap](docs/ROADMAP.md) for what's planned and the [changelog](CHANGELOG.md) for what's changed.
+**Status:** homes, meter readings, CSV upload and the usage overview work. Next is a page for each home showing its daily pattern. See the [roadmap](docs/ROADMAP.md) and [changelog](CHANGELOG.md).
 
 ## Run it
 
@@ -18,7 +16,7 @@ Needs Java 17 or newer and Maven.
 mvn spring-boot:run
 ```
 
-Open http://localhost:8080 for the website. The JSON API is under `/api`.
+Then open http://localhost:8080. To run the tests:
 
 ```bash
 mvn test
@@ -26,14 +24,14 @@ mvn test
 
 ## Web pages
 
-Built in Java with Spring MVC and Thymeleaf, styled with plain CSS. There's no JavaScript: forms post to a Java controller, which renders the page again.
+Thymeleaf and plain CSS, no JavaScript.
 
 | Page | What it does |
 |---|---|
 | `/` | List your homes, add one, delete one |
 | `/homes/{id}/readings` | A home's readings in a table, filtered by date; upload a CSV file or add one reading |
 
-## API so far
+## API
 
 | Method | Path | What it does | Status |
 |---|---|---|---|
@@ -69,75 +67,16 @@ browser ──► controller ──► service ──► repository
              JSON, @Valid)               PostgreSQL + JPA planned)
 ```
 
-## Project structure
-
 ```
-energypulse-mini-project/
-├── pom.xml                         Maven: dependencies and build
-├── src/main/java/com/bhuvan/energypulse/
-│   ├── EnergyPulseApplication.java Starts the app
-│   ├── controller/                 Receives requests
-│   │   ├── HomeController.java         JSON API: /api/homes
-│   │   ├── HomePageController.java     Web pages: /, /homes
-│   │   ├── OverviewController.java     JSON API: /api/homes/{id}/overview
-│   │   ├── ReadingController.java      JSON API: /api/homes/{id}/readings
-│   │   └── ReadingPageController.java  Web page: /homes/{id}/readings
-│   ├── service/                    Business rules
-│   │   ├── CsvReadingParser.java       CSV text to readings, line numbers in errors
-│   │   ├── CsvUploadService.java       Saves a file only if all of it is valid
-│   │   ├── HomeService.java
-│   │   ├── OverviewService.java        Averages with streams + groupingBy, percentiles
-│   │   └── ReadingService.java         Date ranges, home must exist
-│   ├── repository/                 Stores and loads data
-│   │   ├── HomeRepository.java         Interface
-│   │   ├── InMemoryHomeRepository.java ConcurrentHashMap + AtomicLong
-│   │   ├── ReadingRepository.java      Interface
-│   │   └── InMemoryReadingRepository.java  Sorted ConcurrentSkipListMap per home
-│   ├── model/                      The app's own data classes
-│   │   ├── Home.java
-│   │   └── MeterReading.java           Record: time + kW
-│   ├── dto/                        Shapes of data going in and out
-│   │   ├── HomeRequest.java            JSON in
-│   │   ├── HomeResponse.java           JSON out
-│   │   ├── HomeForm.java               Web form in
-│   │   ├── ReadingRequest.java         JSON in (one reading)
-│   │   ├── ReadingResponse.java        JSON out (one reading)
-│   │   ├── ReadingsAddedResponse.java  JSON out: added / replaced / total
-│   │   ├── CsvUploadResponse.java      JSON out: added / replaced / skipped / total
-│   │   ├── ParsedCsv.java              What the CSV parser found
-│   │   ├── ReadingForm.java            Web form in
-│   │   ├── ReadingSummary.java         What the readings page shows
-│   │   ├── OverviewResponse.java       JSON out: the usage overview
-│   │   ├── HourlyAverage.java          One hour of the day and its average kW
-│   │   ├── MonthlyAverage.java         One month and its average kW
-│   │   ├── DemandLevels.java           Where low and high demand start
-│   │   └── ApiError.java               JSON error out
-│   ├── exception/                  Errors and how they're reported
-│   │   ├── HomeNotFoundException.java
-│   │   ├── InvalidDateRangeException.java
-│   │   ├── CsvFormatException.java
-│   │   └── GlobalExceptionHandler.java
-│   └── config/                     Beans Spring should create
-│       └── TimeConfig.java             The Clock
-├── src/main/resources/
-│   ├── application.properties      Settings
-│   ├── templates/                  HTML pages (Thymeleaf)
-│   │   ├── homes.html
-│   │   └── readings.html
-│   └── static/css/style.css        Styles
-├── src/test/java/com/bhuvan/energypulse/
-│   ├── controller/                 MockMvc tests for the API and pages
-│   └── service/                    Plain unit tests
-├── docs/
-│   ├── ROADMAP.md                  What's done and what's next
-│   └── spring-boot-4-notes.md      Differences from Spring Boot 3 tutorials
-├── .github/workflows/tests.yml     Runs the tests on every push
-├── CHANGELOG.md                    What changed, newest first
-├── LICENSE                         MIT
-└── samples/                        Example meter data (CSV)
+src/main/java/com/bhuvan/energypulse/
+├── controller/    JSON API and web pages
+├── service/       rules, averages, CSV parsing
+├── repository/    storage
+├── model/         Home, MeterReading
+├── dto/           request, response and form classes
+├── exception/     errors and the global handler
+└── config/
 ```
-
-New features follow the same folders: the readings feature added `controller/ReadingController.java`, `service/ReadingService.java`, `model/MeterReading.java` and so on.
 
 ## Tech
 
