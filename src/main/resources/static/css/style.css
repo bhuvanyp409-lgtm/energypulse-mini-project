@@ -89,3 +89,20 @@ h2 { font-size: 1.4rem; margin: 0 0 0.75rem; }
 .note { color: var(--ink-soft); font-size: 0.95rem; }
 .add-form + .add-form { margin-top: 1rem; }
 .hint { font-weight: 400; font-size: 0.9rem; color: var(--ink-soft); }
+
+/* home page */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 1rem; margin: 0; }
+.stats div { padding: 1rem; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+.stats dt { color: var(--ink-soft); font-size: 0.95rem; }
+.stats dd { margin: 0; font-size: 1.3rem; font-weight: 700; }
+.chart { padding: 1rem; background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow-x: auto; }
+.chart svg { display: block; width: 100%; min-width: 560px; }
+.chart text { fill: var(--ink-soft); font-size: 12px; }
+.chart line { stroke: var(--line); }
+.chart .base { stroke: var(--ink-soft); }
+.chart .hit { fill: transparent; }
+.chart .hour:hover .hit { fill: var(--page); }
+.chart .bar { fill: var(--dusk); }
+.chart .busiest { fill: var(--lamp); }
+details { margin-top: 1rem; }
+summary { cursor: pointer; margin-bottom: 0.75rem; }

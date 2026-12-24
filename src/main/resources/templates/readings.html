@@ -15,7 +15,7 @@
   </header>
 
   <main class="page">
-    <p class="back"><a th:href="@{/}">&larr; All homes</a></p>
+    <p class="back"><a th:href="@{/homes/{id}(id=${home.id})}">&larr; Daily pattern</a></p>
 
     <section>
       <h1 th:text="${home.name}">Home name</h1>
