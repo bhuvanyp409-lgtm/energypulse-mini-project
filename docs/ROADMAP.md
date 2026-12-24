@@ -9,7 +9,7 @@ What's done and what's next. Each item is finished when its check passes and the
 - [x] `GET /api/homes/{id}/overview`: average kW per hour, busiest and quietest hour, using streams and `Collectors.groupingBy`. *Check:* A loop version and a stream version give the same result in a test.
 - [x] Overview part 2: monthly averages, weekday vs weekend, daily kWh, demand levels (median and 90th percentile). *Check:* A home with weekday-only readings returns no weekend average instead of failing.
 - [x] CSV upload with `MultipartFile`; supports `Timestamp,Power_kW`, `Date;Time;Global_active_power` and watts. *Check:* A bad file returns 400 with the line number and the problem.
-- [ ] Home detail page in Thymeleaf with the daily pattern; logging and a `dev` profile. *Check:* The page shows a home's daily usage pattern.
+- [x] Home detail page in Thymeleaf with the daily pattern; logging and a `dev` profile. *Check:* The page shows a home's daily usage pattern.
 - [ ] Background processing for large uploads with `ExecutorService` / `CompletableFuture`; job progress endpoint. *Check:* Two concurrent uploads both finish correctly.
 
 ## PostgreSQL and JPA

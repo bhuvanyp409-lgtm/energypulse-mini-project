@@ -2,6 +2,13 @@
 
 Newest first.
 
+## Home page with the daily pattern
+
+**Added**
+- A page for each home at `/homes/{id}`: a chart of average kW by hour, kWh on an average day, and weekday and weekend averages.
+- Log lines when a home is added or deleted and when a CSV is uploaded. They use the home's id, not its name.
+- A `dev` profile with more detailed logs. Changes to pages and CSS show on refresh.
+
 ## Upload readings from a CSV file
 
 **Added**
