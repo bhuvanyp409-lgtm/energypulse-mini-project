@@ -2,6 +2,8 @@ package com.bhuvan.energypulse.service;
 
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.bhuvan.energypulse.dto.HomeRequest;
@@ -14,6 +16,8 @@ import com.bhuvan.energypulse.repository.ReadingRepository;
 @Service
 public class HomeService {
 
+    private static final Logger log = LoggerFactory.getLogger(HomeService.class);
+
     private final HomeRepository repository;
     private final ReadingRepository readings;
 
@@ -24,6 +28,7 @@ public class HomeService {
 
     public HomeResponse create(HomeRequest request) {
         Home home = repository.save(request.name().trim(), clean(request.city()));
+        log.info("Added home {}", home.getId());
         return HomeResponse.from(home);
     }
 
@@ -46,6 +51,7 @@ public class HomeService {
             throw new HomeNotFoundException(id);
         }
         readings.deleteAllForHome(id);
+        log.info("Deleted home {} and its readings", id);
     }
 
     private Home find(long id) {

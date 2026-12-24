@@ -6,7 +6,7 @@
 
 EnergyPulse takes the readings from a home's smart meter and shows when it uses the most power, how that changes over the week and the year, and what counts as high demand for that home. Costs, forecasts and unusual-reading alerts are planned.
 
-**Status:** homes, meter readings, CSV upload and the usage overview work. Next is a page for each home showing its daily pattern. See the [roadmap](docs/ROADMAP.md) and [changelog](CHANGELOG.md).
+**Status:** homes, meter readings, CSV upload, the usage overview and a page with each home's daily pattern work. Next is processing large uploads in the background. See the [roadmap](docs/ROADMAP.md) and [changelog](CHANGELOG.md).
 
 ## Run it
 
@@ -16,7 +16,13 @@ Needs Java 17 or newer and Maven.
 mvn spring-boot:run
 ```
 
-Then open http://localhost:8080. To run the tests:
+Then open http://localhost:8080. For detailed logs, and page and CSS edits that show on refresh:
+
+```bash
+mvn spring-boot:run -Dspring-boot.run.profiles=dev
+```
+
+To run the tests:
 
 ```bash
 mvn test
@@ -29,6 +35,7 @@ Thymeleaf and plain CSS, no JavaScript.
 | Page | What it does |
 |---|---|
 | `/` | List your homes, add one, delete one |
+| `/homes/{id}` | A home's average use by hour as a chart, its busiest and quietest hour, weekdays and weekends |
 | `/homes/{id}/readings` | A home's readings in a table, filtered by date; upload a CSV file or add one reading |
 
 ## API

@@ -41,7 +41,7 @@
       <ul class="home-list" th:unless="${#lists.isEmpty(homes)}">
         <li th:each="home : ${homes}">
           <div>
-            <strong th:text="${home.name}">Home name</strong>
+            <strong><a th:href="@{/homes/{id}(id=${home.id})}" th:text="${home.name}">Home name</a></strong>
             <span th:text="${home.city != null ? home.city : 'No city added'}">City</span>
           </div>
           <div class="row-actions">

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="'EnergyPulse: ' + ${home.name}">EnergyPulse: home</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" th:href="@{/}">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="16" cy="16" r="4.5" fill="#F2B530"/></svg>
+      EnergyPulse
+    </a>
+  </header>
+
+  <main class="page">
+    <p class="back"><a th:href="@{/}">&larr; All homes</a></p>
+
+    <section>
+      <h1 th:text="${home.name}">Home name</h1>
+      <p class="lead" th:if="${overview.readings > 0}"
+         th:text="${overview.readings} + (${overview.readings == 1} ? ' reading' : ' readings') + ', '
+                  + ${#temporals.format(overview.firstDay, 'd MMM yyyy')} + ' to '
+                  + ${#temporals.format(overview.lastDay, 'd MMM yyyy')}">Readings</p>
+      <p><a th:href="@{/homes/{id}/readings(id=${home.id})}">View or add readings</a></p>
+      <p class="empty" th:if="${overview.readings == 0}">No readings yet. Upload some to see the daily pattern.</p>
+    </section>
+
+    <section th:if="${overview.readings > 0}">
+      <dl class="stats">
+        <div><dt>Average day</dt><dd th:text="${overview.dailyKwh} + ' kWh'">0 kWh</dd></div>
+        <div><dt>Busiest hour</dt><dd th:text="${#numbers.formatInteger(overview.busiestHour.hour, 2)} + ':00'">19:00</dd></div>
+        <div><dt>Quietest hour</dt><dd th:text="${#numbers.formatInteger(overview.quietestHour.hour, 2)} + ':00'">03:00</dd></div>
+        <div><dt>Weekdays</dt><dd th:text="${overview.weekdayKw != null} ? ${overview.weekdayKw} + ' kW' : 'No readings'">0 kW</dd></div>
+        <div><dt>Weekends</dt><dd th:text="${overview.weekendKw != null} ? ${overview.weekendKw} + ' kW' : 'No readings'">0 kW</dd></div>
+      </dl>
+    </section>
+
+    <section th:if="${overview.readings > 0}">
+      <h2>Daily pattern</h2>
+      <p class="note">Average kW in each hour of the day. The busiest hour is in yellow.</p>
+      <!--/* Bars stand on y=180 and the busiest is 150 tall. If every reading is 0, max is 1 to avoid dividing by 0. */-->
+      <div class="chart" tabindex="0" role="group" aria-label="Daily pattern chart"
+           th:with="busiest=${overview.busiestHour}, max=${overview.busiestHour.kw > 0 ? overview.busiestHour.kw : 1.0}">
+        <svg viewBox="0 0 720 208" role="img" aria-label="Average kW for each hour of the day">
+          <g class="grid">
+            <line x1="44" x2="716" y1="30" y2="30"/>
+            <line x1="44" x2="716" y1="105" y2="105"/>
+          </g>
+          <g class="axis" text-anchor="end">
+            <text x="38" y="34" th:text="${#numbers.formatDecimal(max, 1, 2)}">1.00</text>
+            <text x="38" y="109" th:text="${#numbers.formatDecimal(max / 2, 1, 2)}">0.50</text>
+            <text x="38" y="184">0</text>
+          </g>
+          <g class="hour" th:each="h : ${overview.hours}"
+             th:with="left=${44 + h.hour * 28}, label=${#numbers.formatInteger(h.hour, 2) + ':00'}">
+            <title th:text="${label} + ': ' + (${h.kw != null} ? ${h.kw} + ' kW' : 'no readings')">19:00: 1.2 kW</title>
+            <rect class="hit" y="30" width="28" height="150" th:x="${left}"/>
+            <rect class="bar" width="20" rx="3" th:if="${h.kw != null}"
+                  th:classappend="${h.hour == busiest.hour} ? 'busiest'"
+                  th:x="${left + 4}" th:y="${180 - 150 * h.kw / max}" th:height="${150 * h.kw / max}"/>
+            <text class="axis" y="200" text-anchor="middle" th:if="${h.hour % 3 == 0}"
+                  th:x="${left + 14}" th:text="${label}">00:00</text>
+          </g>
+          <line class="base" x1="44" x2="716" y1="180" y2="180"/>
+        </svg>
+      </div>
+
+      <details>
+        <summary>Show as a table</summary>
+        <table class="readings">
+          <thead><tr><th scope="col">Hour</th><th scope="col" class="num">Average kW</th></tr></thead>
+          <tbody>
+            <tr th:each="h : ${overview.hours}">
+              <td th:text="${#numbers.formatInteger(h.hour, 2)} + ':00'">00:00</td>
+              <td class="num" th:text="${h.kw != null} ? ${#numbers.formatDecimal(h.kw, 1, 3)} : 'No readings'">0.000</td>
+            </tr>
+          </tbody>
+        </table>
+      </details>
+    </section>
+  </main>
+</body>
+</html>

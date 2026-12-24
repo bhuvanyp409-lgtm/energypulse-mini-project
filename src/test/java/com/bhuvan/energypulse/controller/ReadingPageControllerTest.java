@@ -1,5 +1,6 @@
 package com.bhuvan.energypulse.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -12,8 +13,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.annotation.DirtiesContext;
@@ -23,6 +27,7 @@ import org.springframework.test.web.servlet.ResultActions;
 @SpringBootTest
 @AutoConfigureMockMvc
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
+@ExtendWith(OutputCaptureExtension.class)
 class ReadingPageControllerTest {
 
     @Autowired
@@ -137,5 +142,13 @@ class ReadingPageControllerTest {
     @Test
     void uploadToUnknownHomeGoesBackToTheList() throws Exception {
         uploadCsv(42, "Timestamp,Power_kW\n2025-01-01 19:30,1\n").andExpect(redirectedUrl("/"));
+    }
+
+    @Test
+    void uploadIsLoggedWithItsCounts(CapturedOutput output) throws Exception {
+        uploadCsv(1, "Timestamp,Power_W\n2025-01-01 19:30,1250\n2025-01-01 19:45,?\n");
+
+        assertThat(output).contains("CSV upload for home 1: 1 added, 0 replaced, 1 skipped")
+                .doesNotContain("readings saved");
     }
 }

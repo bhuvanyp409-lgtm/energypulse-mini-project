@@ -13,6 +13,8 @@ import java.util.TreeMap;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.bhuvan.energypulse.dto.DemandLevels;
@@ -28,6 +30,8 @@ import com.bhuvan.energypulse.repository.ReadingRepository;
 @Service
 public class OverviewService {
 
+    private static final Logger log = LoggerFactory.getLogger(OverviewService.class);
+
     private final HomeRepository homes;
     private final ReadingRepository readings;
 
@@ -41,6 +45,7 @@ public class OverviewService {
             throw new HomeNotFoundException(homeId);
         }
         List<MeterReading> all = readings.findBetween(homeId, LocalDateTime.MIN, LocalDateTime.MAX);
+        log.debug("Overview for home {} from {} readings", homeId, all.size());
         Map<Integer, Double> byHour = hourlyAverages(all);
 
         List<HourlyAverage> hours = IntStream.range(0, 24)
