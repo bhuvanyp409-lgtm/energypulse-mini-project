@@ -4,6 +4,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.bhuvan.energypulse.dto.ReadingRequest;
@@ -18,6 +20,8 @@ import com.bhuvan.energypulse.repository.ReadingRepository;
 
 @Service
 public class ReadingService {
+
+    private static final Logger log = LoggerFactory.getLogger(ReadingService.class);
 
     public static final int PAGE_ROWS = 200;
 
@@ -36,6 +40,7 @@ public class ReadingService {
     ReadingsAddedResponse save(long homeId, List<MeterReading> toSave) {
         requireHome(homeId);
         int replaced = readings.saveAll(homeId, toSave);
+        log.debug("Home {}: {} readings saved, {} of them replaced", homeId, toSave.size(), replaced);
         return new ReadingsAddedResponse(homeId, toSave.size() - replaced, replaced, readings.count(homeId));
     }
 
