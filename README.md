@@ -6,7 +6,7 @@
 
 EnergyPulse takes the readings from a home's smart meter and shows when it uses the most power, how that changes over the week and the year, and what counts as high demand for that home. Costs, forecasts and unusual-reading alerts are planned.
 
-**Status:** homes, meter readings, CSV upload, the usage overview and a page with each home's daily pattern work. Next is processing large uploads in the background. See the [roadmap](docs/ROADMAP.md) and [changelog](CHANGELOG.md).
+**Status:** homes, meter readings, CSV upload (large files in the background), the usage overview and a page with each home's daily pattern work. Next is storing the data in PostgreSQL. See the [roadmap](docs/ROADMAP.md) and [changelog](CHANGELOG.md).
 
 ## Run it
 
@@ -37,6 +37,7 @@ Thymeleaf and plain CSS, no JavaScript.
 | `/` | List your homes, add one, delete one |
 | `/homes/{id}` | A home's average use by hour as a chart, its busiest and quietest hour, weekdays and weekends |
 | `/homes/{id}/readings` | A home's readings in a table, filtered by date; upload a CSV file or add one reading |
+| `/homes/{id}/uploads/{uploadId}` | Progress and result of a large CSV upload (1 MB or more) |
 
 ## API
 
@@ -49,6 +50,8 @@ Thymeleaf and plain CSS, no JavaScript.
 | DELETE | `/api/homes/{id}` | Remove it and its readings | 204 / 404 |
 | POST | `/api/homes/{id}/readings` | Add readings: `[{"timestamp": "2025-01-01T00:15", "kw": 0.69}]` (up to 10,000; same time again replaces the old value) | 201 / 400 / 404 |
 | POST | `/api/homes/{id}/readings/csv` | Upload a CSV file (form part `file`, up to 60 MB) | 201 / 400 / 404 / 413 |
+| POST | `/api/homes/{id}/uploads` | Same upload, but read in the background | 202 + `Location` / 400 / 404 / 413 / 503 |
+| GET | `/api/homes/{id}/uploads/{uploadId}` | Its status (`QUEUED`, `RUNNING`, `DONE`, `FAILED`), percent read, and result or error | 200 / 404 |
 | GET | `/api/homes/{id}/readings?from=2025-01-01&to=2025-01-31` | Readings, oldest first; `from` and `to` are optional whole days | 200 / 400 / 404 |
 | GET | `/api/homes/{id}/overview` | Average kW by hour and by month, busiest and quietest hour, weekday vs weekend, daily kWh, demand levels | 200 / 404 |
 

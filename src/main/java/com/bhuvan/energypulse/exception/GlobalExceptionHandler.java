@@ -27,9 +27,14 @@ public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    @ExceptionHandler(HomeNotFoundException.class)
-    public ResponseEntity<ApiError> notFound(HomeNotFoundException ex) {
+    @ExceptionHandler({HomeNotFoundException.class, UploadNotFoundException.class})
+    public ResponseEntity<ApiError> notFound(RuntimeException ex) {
         return respond(HttpStatus.NOT_FOUND, ApiError.of(404, ex.getMessage()));
+    }
+
+    @ExceptionHandler(UploadQueueFullException.class)
+    public ResponseEntity<ApiError> queueFull(UploadQueueFullException ex) {
+        return respond(HttpStatus.SERVICE_UNAVAILABLE, ApiError.of(503, ex.getMessage()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

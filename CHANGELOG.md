@@ -2,6 +2,13 @@
 
 Newest first.
 
+## Background uploads
+
+**Added**
+- `POST /api/homes/{id}/uploads` takes a CSV and answers straight away. `GET /api/homes/{id}/uploads/{uploadId}` shows its progress and result.
+- Files of 1 MB or more sent from the readings page open a progress page.
+- Two uploads run at once and 20 more can wait. After that, new ones get a 503.
+
 ## Home page with the daily pattern
 
 **Added**
