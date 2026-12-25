@@ -3,6 +3,9 @@ package com.bhuvan.energypulse.controller;
 import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -19,8 +22,12 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+
+import com.bhuvan.energypulse.exception.UploadQueueFullException;
+import com.bhuvan.energypulse.service.UploadJobService;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -29,6 +36,9 @@ class UploadJobControllerTest {
 
     @Autowired
     private MockMvc mvc;
+
+    @MockitoSpyBean
+    private UploadJobService service;
 
     @BeforeEach
     void twoHomes() throws Exception {
@@ -84,5 +94,14 @@ class UploadJobControllerTest {
     @Test
     void uploadWithoutAFileIs400() throws Exception {
         mvc.perform(multipart("/api/homes/1/uploads")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void fullQueueIs503() throws Exception {
+        doThrow(new UploadQueueFullException()).when(service).submit(eq(1L), any());
+
+        upload(1, "Timestamp,Power_kW\n2025-01-01 00:00,0.5\n")
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.message").value("Too many uploads are waiting. Try again in a minute."));
     }
 }

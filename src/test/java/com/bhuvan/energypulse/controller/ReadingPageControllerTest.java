@@ -151,4 +151,12 @@ class ReadingPageControllerTest {
         assertThat(output).contains("CSV upload for home 1: 1 added, 0 replaced, 1 skipped")
                 .doesNotContain("readings saved");
     }
+
+    @Test
+    void largeCsvGoesToItsProgressPage() throws Exception {
+        String csv = "Timestamp,Power_kW\n" + "2025-01-01 19:30,1.25\n".repeat(50_000);
+
+        uploadCsv(1, csv).andExpect(redirectedUrl("/homes/1/uploads/1"));
+        uploadCsv(42, csv).andExpect(redirectedUrl("/"));
+    }
 }

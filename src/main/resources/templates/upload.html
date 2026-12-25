@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="2" th:unless="${upload.status.finished}">
+  <title th:text="'EnergyPulse: ' + ${home.name} + ' upload'">EnergyPulse: upload</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" th:href="@{/}">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="16" cy="16" r="4.5" fill="#F2B530"/></svg>
+      EnergyPulse
+    </a>
+  </header>
+
+  <main class="page">
+    <p class="back"><a th:href="@{/homes/{id}/readings(id=${home.id})}">&larr; Readings</a></p>
+
+    <section>
+      <h1 th:text="${home.name}">Home name</h1>
+
+      <th:block th:unless="${upload.status.finished}">
+        <p class="lead" th:text="${upload.status.name() == 'QUEUED'} ? 'Waiting for another upload to finish.' : 'Reading your file.'">Reading your file.</p>
+        <progress max="100" th:value="${upload.percent}" aria-label="Upload progress"></progress>
+        <p class="note"><span th:text="${upload.percent}">0</span>% read. This page updates every 2 seconds, and you can leave it.</p>
+      </th:block>
+
+      <th:block th:if="${upload.result != null}">
+        <p class="notice" role="status">Upload finished.</p>
+        <dl class="stats">
+          <div><dt>Added</dt><dd th:text="${upload.result.added}">0</dd></div>
+          <div><dt>Replaced</dt><dd th:text="${upload.result.replaced}">0</dd></div>
+          <div><dt>Skipped, no power value</dt><dd th:text="${upload.result.skipped}">0</dd></div>
+        </dl>
+        <p><a th:href="@{/homes/{id}(id=${home.id})}">See the daily pattern</a></p>
+      </th:block>
+
+      <th:block th:if="${upload.error != null}">
+        <p class="error" role="alert"><span th:text="${upload.error}">error</span> Nothing was saved.</p>
+        <p><a th:href="@{/homes/{id}/readings(id=${home.id})}">Try another file</a></p>
+      </th:block>
+    </section>
+  </main>
+</body>
+</html>

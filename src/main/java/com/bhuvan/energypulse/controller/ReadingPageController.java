@@ -6,9 +6,11 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.util.unit.DataSize;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,9 +28,11 @@ import com.bhuvan.energypulse.dto.ReadingForm;
 import com.bhuvan.energypulse.exception.CsvFormatException;
 import com.bhuvan.energypulse.exception.HomeNotFoundException;
 import com.bhuvan.energypulse.exception.InvalidDateRangeException;
+import com.bhuvan.energypulse.exception.UploadQueueFullException;
 import com.bhuvan.energypulse.service.CsvUploadService;
 import com.bhuvan.energypulse.service.HomeService;
 import com.bhuvan.energypulse.service.ReadingService;
+import com.bhuvan.energypulse.service.UploadJobService;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -40,11 +44,17 @@ public class ReadingPageController {
     private final HomeService homes;
     private final ReadingService readings;
     private final CsvUploadService uploads;
+    private final UploadJobService uploadJobs;
+    private final DataSize backgroundFrom;
 
-    public ReadingPageController(HomeService homes, ReadingService readings, CsvUploadService uploads) {
+    public ReadingPageController(HomeService homes, ReadingService readings, CsvUploadService uploads,
+                                 UploadJobService uploadJobs,
+                                 @Value("${energypulse.upload.background-from}") DataSize backgroundFrom) {
         this.homes = homes;
         this.readings = readings;
         this.uploads = uploads;
+        this.uploadJobs = uploadJobs;
+        this.backgroundFrom = backgroundFrom;
     }
 
     @GetMapping("/homes/{id}/readings")
@@ -92,9 +102,14 @@ public class ReadingPageController {
             return "redirect:/homes/" + id + "/readings";
         }
         try (InputStream in = file.getInputStream()) {
+            if (file.getSize() >= backgroundFrom.toBytes()) {
+                return "redirect:/homes/" + id + "/uploads/" + uploadJobs.submit(id, in).id();
+            }
             redirect.addFlashAttribute("message", describe(uploads.upload(id, in)));
         } catch (CsvFormatException e) {
             redirect.addFlashAttribute("uploadError", e.getMessage() + " Nothing was saved.");
+        } catch (UploadQueueFullException e) {
+            redirect.addFlashAttribute("uploadError", e.getMessage());
         } catch (HomeNotFoundException e) {
             redirect.addFlashAttribute("error", "That home doesn't exist any more.");
             return "redirect:/";
