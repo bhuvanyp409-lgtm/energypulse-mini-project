@@ -2,6 +2,13 @@
 
 Newest first.
 
+## PostgreSQL tables and SQL report
+
+**Added**
+- `schema.sql` with tables for homes and readings. The app doesn't use them yet.
+- `energy-report.sql` gives the same numbers as the overview for one home. The README shows how to run it.
+- Tests that start their own PostgreSQL and compare the report with the overview.
+
 ## Background uploads
 
 **Added**
