@@ -6,7 +6,7 @@
 
 EnergyPulse takes the readings from a home's smart meter and shows when it uses the most power, how that changes over the week and the year, and what counts as high demand for that home. Costs, forecasts and unusual-reading alerts are planned.
 
-**Status:** homes, meter readings, CSV upload (large files in the background), the usage overview and a page with each home's daily pattern work. Next is storing the data in PostgreSQL. See the [roadmap](docs/ROADMAP.md) and [changelog](CHANGELOG.md).
+**Status:** homes, meter readings, CSV upload (large files in the background), the usage overview and a page with each home's daily pattern work. The PostgreSQL tables and an SQL version of the overview are ready, but the app still keeps its data in memory. Next is saving readings to PostgreSQL. See the [roadmap](docs/ROADMAP.md) and [changelog](CHANGELOG.md).
 
 ## Run it
 
@@ -27,6 +27,8 @@ To run the tests:
 ```bash
 mvn test
 ```
+
+The database tests start their own PostgreSQL, so you don't need one installed.
 
 ## Web pages
 
@@ -69,6 +71,18 @@ Errors always look like this:
 { "status": 400, "message": "Some fields need fixing.", "fields": { "name": "Enter a name for this home." } }
 ```
 
+## SQL report
+
+The same numbers as the overview, worked out by PostgreSQL. With PostgreSQL running, load the sample file and print the report:
+
+```bash
+createdb energypulse
+psql -d energypulse -f src/main/resources/db/schema.sql
+psql -d energypulse -c "INSERT INTO homes (name) VALUES ('My flat')"
+sed '1d;s/^/1,/' samples/example_flat_15min.csv | psql -d energypulse -c "COPY readings (home_id, ts, kw) FROM STDIN CSV"
+psql -d energypulse -v home_id=1 -f src/main/resources/db/energy-report.sql
+```
+
 ## How it's built
 
 ```
@@ -86,11 +100,13 @@ src/main/java/com/bhuvan/energypulse/
 ├── dto/           request, response and form classes
 ├── exception/     errors and the global handler
 └── config/
+
+src/main/resources/db/    PostgreSQL tables and the SQL report
 ```
 
 ## Tech
 
-Java 17, Spring Boot 4.2, Spring MVC, Java Streams, Thymeleaf, HTML and CSS, Maven, Bean Validation, JUnit 5, AssertJ, MockMvc.
+Java 17, Spring Boot 4.2, Spring MVC, Java Streams, Thymeleaf, HTML and CSS, PostgreSQL, Maven, Bean Validation, JUnit 5, AssertJ, MockMvc.
 
 ## License
 
