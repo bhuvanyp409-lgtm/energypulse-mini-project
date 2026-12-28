@@ -14,10 +14,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.bhuvan.energypulse.config.TestDatabase;
 import com.bhuvan.energypulse.dto.CsvUploadResponse;
 import com.bhuvan.energypulse.dto.UploadJobResponse;
 import com.bhuvan.energypulse.exception.UploadNotFoundException;
@@ -25,6 +27,7 @@ import com.bhuvan.energypulse.model.UploadStatus;
 import com.bhuvan.energypulse.service.UploadJobService;
 
 @SpringBootTest
+@Import(TestDatabase.class)
 @AutoConfigureMockMvc
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 class UploadPageControllerTest {

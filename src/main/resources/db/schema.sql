@@ -1,4 +1,4 @@
-CREATE TABLE homes (
+CREATE TABLE IF NOT EXISTS homes (
     id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name       VARCHAR(80) NOT NULL CHECK (name <> ''),
     city       VARCHAR(80),
@@ -6,7 +6,7 @@ CREATE TABLE homes (
 );
 
 -- ts has no time zone: it is the home's own local time.
-CREATE TABLE readings (
+CREATE TABLE IF NOT EXISTS readings (
     home_id BIGINT           NOT NULL REFERENCES homes (id) ON DELETE CASCADE,
     ts      TIMESTAMP        NOT NULL,
     -- PostgreSQL sorts NaN above Infinity, so the upper limit rejects both.

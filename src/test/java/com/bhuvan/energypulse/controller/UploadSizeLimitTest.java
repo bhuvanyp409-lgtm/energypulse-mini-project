@@ -11,13 +11,16 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 
+import com.bhuvan.energypulse.config.TestDatabase;
 import com.bhuvan.energypulse.dto.HomeRequest;
 import com.bhuvan.energypulse.service.HomeService;
 
 /** MockMvc doesn't apply the upload limit, so this runs a real Tomcat with a 1 KB one. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "spring.servlet.multipart.max-file-size=1KB")
+@Import(TestDatabase.class)
 class UploadSizeLimitTest {
 
     @Value("${local.server.port}")
