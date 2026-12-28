@@ -4,10 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Clock;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -32,10 +30,9 @@ class ReadingServiceTest {
 
     @BeforeEach
     void setUp() {
-        InMemoryHomeRepository homeRepo =
-                new InMemoryHomeRepository(Clock.fixed(Instant.parse("2027-02-20T10:00:00Z"), ZoneOffset.UTC));
+        InMemoryHomeRepository homeRepo = new InMemoryHomeRepository();
         InMemoryReadingRepository readingRepo = new InMemoryReadingRepository();
-        homes = new HomeService(homeRepo, readingRepo);
+        homes = new HomeService(homeRepo, readingRepo, Clock.systemUTC());
         service = new ReadingService(homeRepo, readingRepo);
         flat = homes.create(new HomeRequest("Flat", null)).id();
         parents = homes.create(new HomeRequest("Parents", null)).id();

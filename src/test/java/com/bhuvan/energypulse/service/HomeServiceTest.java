@@ -25,7 +25,7 @@ class HomeServiceTest {
     @BeforeEach
     void setUp() {
         Clock fixed = Clock.fixed(NOW, ZoneOffset.UTC);
-        service = new HomeService(new InMemoryHomeRepository(fixed), new InMemoryReadingRepository());
+        service = new HomeService(new InMemoryHomeRepository(), new InMemoryReadingRepository(), fixed);
     }
 
     @Test

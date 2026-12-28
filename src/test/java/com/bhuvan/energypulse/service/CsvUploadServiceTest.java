@@ -27,11 +27,11 @@ class CsvUploadServiceTest {
 
     @BeforeEach
     void setUp() {
-        InMemoryHomeRepository homeRepo = new InMemoryHomeRepository(Clock.systemUTC());
+        InMemoryHomeRepository homeRepo = new InMemoryHomeRepository();
         InMemoryReadingRepository readingRepo = new InMemoryReadingRepository();
         readings = new ReadingService(homeRepo, readingRepo);
         service = new CsvUploadService(readings, new CsvReadingParser());
-        flat = new HomeService(homeRepo, readingRepo).create(new HomeRequest("Flat", null)).id();
+        flat = new HomeService(homeRepo, readingRepo, Clock.systemUTC()).create(new HomeRequest("Flat", null)).id();
     }
 
     private static InputStream file(String rows) {

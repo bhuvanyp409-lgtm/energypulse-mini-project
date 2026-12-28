@@ -9,7 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Date;
-import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -28,6 +28,7 @@ import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import com.bhuvan.energypulse.dto.DemandLevels;
 import com.bhuvan.energypulse.dto.HourlyAverage;
 import com.bhuvan.energypulse.dto.OverviewResponse;
+import com.bhuvan.energypulse.model.Home;
 import com.bhuvan.energypulse.model.MeterReading;
 import com.bhuvan.energypulse.repository.InMemoryHomeRepository;
 import com.bhuvan.energypulse.repository.InMemoryReadingRepository;
@@ -68,13 +69,13 @@ class EnergyReportSqlTest {
     @BeforeEach
     void setUp() {
         jdbc.getJdbcTemplate().execute("TRUNCATE homes RESTART IDENTITY CASCADE");
-        homes = new InMemoryHomeRepository(Clock.systemUTC());
+        homes = new InMemoryHomeRepository();
         readings = new InMemoryReadingRepository();
         service = new OverviewService(homes, readings);
     }
 
     private long addHome(List<MeterReading> list) {
-        long id = homes.save("Flat", null).getId();
+        long id = homes.save(new Home("Flat", null, Instant.EPOCH)).getId();
         Long sqlId = jdbc.getJdbcTemplate()
                 .queryForObject("INSERT INTO homes (name) VALUES ('Flat') RETURNING id", Long.class);
         assertThat(sqlId).isEqualTo(id);
