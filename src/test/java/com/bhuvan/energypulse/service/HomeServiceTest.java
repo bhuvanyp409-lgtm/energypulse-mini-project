@@ -14,7 +14,6 @@ import com.bhuvan.energypulse.dto.HomeRequest;
 import com.bhuvan.energypulse.dto.HomeResponse;
 import com.bhuvan.energypulse.exception.HomeNotFoundException;
 import com.bhuvan.energypulse.repository.InMemoryHomeRepository;
-import com.bhuvan.energypulse.repository.InMemoryReadingRepository;
 
 class HomeServiceTest {
 
@@ -25,7 +24,7 @@ class HomeServiceTest {
     @BeforeEach
     void setUp() {
         Clock fixed = Clock.fixed(NOW, ZoneOffset.UTC);
-        service = new HomeService(new InMemoryHomeRepository(), new InMemoryReadingRepository(), fixed);
+        service = new HomeService(new InMemoryHomeRepository(), fixed);
     }
 
     @Test

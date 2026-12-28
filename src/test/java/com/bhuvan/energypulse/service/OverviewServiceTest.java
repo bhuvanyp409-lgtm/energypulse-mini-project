@@ -37,7 +37,7 @@ class OverviewServiceTest {
     void setUp() {
         InMemoryHomeRepository homeRepo = new InMemoryHomeRepository();
         InMemoryReadingRepository readingRepo = new InMemoryReadingRepository();
-        HomeService homes = new HomeService(homeRepo, readingRepo, Clock.systemUTC());
+        HomeService homes = new HomeService(homeRepo, Clock.systemUTC());
         readings = new ReadingService(homeRepo, readingRepo);
         service = new OverviewService(homeRepo, readingRepo);
         flat = homes.create(new HomeRequest("Flat", null)).id();

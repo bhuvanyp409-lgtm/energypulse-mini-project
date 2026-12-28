@@ -14,7 +14,6 @@ import com.bhuvan.energypulse.dto.HomeResponse;
 import com.bhuvan.energypulse.exception.HomeNotFoundException;
 import com.bhuvan.energypulse.model.Home;
 import com.bhuvan.energypulse.repository.HomeRepository;
-import com.bhuvan.energypulse.repository.ReadingRepository;
 
 @Service
 public class HomeService {
@@ -22,12 +21,10 @@ public class HomeService {
     private static final Logger log = LoggerFactory.getLogger(HomeService.class);
 
     private final HomeRepository repository;
-    private final ReadingRepository readings;
     private final Clock clock;
 
-    public HomeService(HomeRepository repository, ReadingRepository readings, Clock clock) {
+    public HomeService(HomeRepository repository, Clock clock) {
         this.repository = repository;
-        this.readings = readings;
         this.clock = clock;
     }
 
@@ -60,7 +57,6 @@ public class HomeService {
         if (repository.removeById(id) == 0) {
             throw new HomeNotFoundException(id);
         }
-        readings.deleteAllForHome(id);
         log.info("Deleted home {} and its readings", id);
     }
 

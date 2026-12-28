@@ -1,11 +1,15 @@
 package com.bhuvan.energypulse.model;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 
 /** A household. Two saved homes are equal if they have the same id. */
@@ -20,6 +24,10 @@ public class Home {
     private String name;
     private String city;
     private Instant createdAt;
+
+    @OneToMany(mappedBy = "home")
+    @OrderBy("id.timestamp")
+    private List<Reading> readings = new ArrayList<>();
 
     protected Home() {
     }
@@ -45,6 +53,11 @@ public class Home {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    /** Loads every reading. For many readings, use ReadingRepository. */
+    public List<Reading> getReadings() {
+        return readings;
     }
 
     public void rename(String name, String city) {

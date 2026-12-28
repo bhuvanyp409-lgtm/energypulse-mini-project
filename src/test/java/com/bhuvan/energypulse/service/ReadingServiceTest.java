@@ -32,7 +32,7 @@ class ReadingServiceTest {
     void setUp() {
         InMemoryHomeRepository homeRepo = new InMemoryHomeRepository();
         InMemoryReadingRepository readingRepo = new InMemoryReadingRepository();
-        homes = new HomeService(homeRepo, readingRepo, Clock.systemUTC());
+        homes = new HomeService(homeRepo, Clock.systemUTC());
         service = new ReadingService(homeRepo, readingRepo);
         flat = homes.create(new HomeRequest("Flat", null)).id();
         parents = homes.create(new HomeRequest("Parents", null)).id();

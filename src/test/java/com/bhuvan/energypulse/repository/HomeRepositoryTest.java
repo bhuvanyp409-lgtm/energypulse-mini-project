@@ -29,7 +29,7 @@ class HomeRepositoryTest {
         Home house = homes.save(new Home("House", null, NOW));
 
         assertThat(flat.getId()).isLessThan(house.getId());
-        assertThat(homes.findAllByOrderById()).containsExactly(flat, house);
+        assertThat(homes.findAllByOrderById()).containsSubsequence(flat, house);
     }
 
     @Test

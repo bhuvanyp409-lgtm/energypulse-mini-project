@@ -41,7 +41,7 @@ class UploadJobServiceTest {
     private final InMemoryHomeRepository homeRepo = new InMemoryHomeRepository();
     private final InMemoryReadingRepository readingRepo = new InMemoryReadingRepository();
     private final ReadingService readings = new ReadingService(homeRepo, readingRepo);
-    private final HomeService homes = new HomeService(homeRepo, readingRepo, Clock.systemUTC());
+    private final HomeService homes = new HomeService(homeRepo, Clock.systemUTC());
     private ExecutorService executor = new UploadConfig().uploadExecutor();
     private long flat;
     private long house;

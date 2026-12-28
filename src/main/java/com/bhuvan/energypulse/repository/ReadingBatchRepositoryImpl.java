@@ -3,28 +3,20 @@ package com.bhuvan.energypulse.repository;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.TreeMap;
 
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
 
 import com.bhuvan.energypulse.model.MeterReading;
 
-/**
- * Keeps readings in PostgreSQL. Not a Spring bean, because each reading needs its home in the
- * homes table and the app keeps homes in memory.
- */
-public class JdbcReadingRepository implements ReadingRepository {
+/** Spring Data adds this to ReadingRepository because its name ends in Impl. */
+class ReadingBatchRepositoryImpl implements ReadingBatchRepository {
 
     private static final int BATCH_SIZE = 1000;
 
-    private static final RowMapper<MeterReading> TO_READING =
-            (row, n) -> new MeterReading(row.getObject("ts", LocalDateTime.class), row.getDouble("kw"));
-
     private final JdbcTemplate jdbc;
 
-    public JdbcReadingRepository(JdbcTemplate jdbc) {
+    ReadingBatchRepositoryImpl(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
     }
 
@@ -67,33 +59,5 @@ public class JdbcReadingRepository implements ReadingRepository {
             }
         }
         return existing;
-    }
-
-    @Override
-    public List<MeterReading> findBetween(long homeId, LocalDateTime from, LocalDateTime to) {
-        return jdbc.query("SELECT ts, kw FROM readings WHERE home_id = ? AND ts >= ? AND ts < ? ORDER BY ts",
-                TO_READING, homeId, from, to);
-    }
-
-    @Override
-    public int count(long homeId) {
-        return jdbc.queryForObject("SELECT COUNT(*) FROM readings WHERE home_id = ?", Integer.class, homeId);
-    }
-
-    @Override
-    public Optional<MeterReading> findFirst(long homeId) {
-        return jdbc.query("SELECT ts, kw FROM readings WHERE home_id = ? ORDER BY ts LIMIT 1", TO_READING, homeId)
-                .stream().findFirst();
-    }
-
-    @Override
-    public Optional<MeterReading> findLast(long homeId) {
-        return jdbc.query("SELECT ts, kw FROM readings WHERE home_id = ? ORDER BY ts DESC LIMIT 1", TO_READING, homeId)
-                .stream().findFirst();
-    }
-
-    @Override
-    public void deleteAllForHome(long homeId) {
-        jdbc.update("DELETE FROM readings WHERE home_id = ?", homeId);
     }
 }
