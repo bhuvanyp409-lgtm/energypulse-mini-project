@@ -23,12 +23,17 @@ public class TestDatabase {
 
     @Bean
     DataSource dataSource() throws IOException, SQLException {
+        return DataSourceBuilder.create().url(newDatabase()).build();
+    }
+
+    /** Returns the JDBC URL of a new empty database. */
+    static String newDatabase() throws IOException, SQLException {
         String name = "test" + databases.incrementAndGet();
         try (Connection connection = server().getPostgresDatabase().getConnection();
                 Statement statement = connection.createStatement()) {
             statement.execute("CREATE DATABASE " + name);
         }
-        return DataSourceBuilder.create().url(server().getJdbcUrl("postgres", name)).build();
+        return server().getJdbcUrl("postgres", name);
     }
 
     private static synchronized EmbeddedPostgres server() throws IOException {

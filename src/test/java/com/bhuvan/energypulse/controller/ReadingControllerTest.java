@@ -192,4 +192,16 @@ class ReadingControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Send the CSV as a form upload, in a part named 'file'."));
     }
+
+    @Test
+    void valuesTheDatabaseCannotStoreAre400() throws Exception {
+        for (String reading : new String[] {
+                "{\"timestamp\": \"2025-01-01T00:00\", \"kw\": 1e400}",
+                "{\"timestamp\": \"+999999-01-01T00:00\", \"kw\": 1}"}) {
+            mvc.perform(post("/api/homes/1/readings").contentType(MediaType.APPLICATION_JSON)
+                            .content("[" + reading + "]"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").value("One of the values is out of range."));
+        }
+    }
 }
