@@ -6,7 +6,7 @@
 
 EnergyPulse takes the readings from a home's smart meter and shows when it uses the most power, how that changes over the week and the year, and what counts as high demand for that home. Costs, forecasts and unusual-reading alerts are planned.
 
-**Status:** homes, meter readings, CSV upload (large files in the background), the usage overview and a page with each home's daily pattern work. The PostgreSQL tables and an SQL version of the overview are ready, but the app still keeps its data in memory. Next is saving readings to PostgreSQL. See the [roadmap](docs/ROADMAP.md) and [changelog](CHANGELOG.md).
+**Status:** homes, meter readings, CSV upload (large files in the background), the usage overview and a page with each home's daily pattern work. The PostgreSQL tables, an SQL version of the overview and a repository that saves readings in batches are ready, but the app still keeps its data in memory. Next is moving homes and readings to PostgreSQL with JPA. See the [roadmap](docs/ROADMAP.md) and [changelog](CHANGELOG.md).
 
 ## Run it
 

@@ -2,6 +2,12 @@
 
 Newest first.
 
+## Readings in PostgreSQL
+
+**Added**
+- `JdbcReadingRepository` saves and reads readings in PostgreSQL, 1,000 rows at a time. The app doesn't use it yet.
+- Tests on a real PostgreSQL, including 50,000 readings and two uploads at once.
+
 ## PostgreSQL tables and SQL report
 
 **Added**
