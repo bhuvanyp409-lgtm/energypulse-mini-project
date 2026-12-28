@@ -6,6 +6,7 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import com.bhuvan.energypulse.dto.ReadingRequest;
@@ -39,7 +40,14 @@ public class ReadingService {
 
     ReadingsAddedResponse save(long homeId, List<MeterReading> toSave) {
         requireHome(homeId);
-        int replaced = readings.saveAll(homeId, toSave);
+        int replaced;
+        try {
+            replaced = readings.saveAll(homeId, toSave);
+        } catch (DataIntegrityViolationException e) {
+            // The home may have been deleted since the first check.
+            requireHome(homeId);
+            throw e;
+        }
         log.debug("Home {}: {} readings saved, {} of them replaced", homeId, toSave.size(), replaced);
         return new ReadingsAddedResponse(homeId, toSave.size() - replaced, replaced, readings.count(homeId));
     }

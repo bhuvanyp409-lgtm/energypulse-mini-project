@@ -8,12 +8,9 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentSkipListMap;
 
-import org.springframework.stereotype.Repository;
-
 import com.bhuvan.energypulse.model.MeterReading;
 
-/** Keeps readings in memory, sorted by time, so they are lost on restart. */
-@Repository
+/** Lets the service tests run without a database. */
 public class InMemoryReadingRepository implements ReadingRepository {
 
     private final Map<Long, NavigableMap<LocalDateTime, Double>> byHome = new ConcurrentHashMap<>();
@@ -53,11 +50,6 @@ public class InMemoryReadingRepository implements ReadingRepository {
     public Optional<MeterReading> findLast(long homeId) {
         return Optional.ofNullable(series(homeId).lastEntry())
                 .map(e -> new MeterReading(e.getKey(), e.getValue()));
-    }
-
-    @Override
-    public void deleteAllForHome(long homeId) {
-        byHome.remove(homeId);
     }
 
     private NavigableMap<LocalDateTime, Double> series(long homeId) {

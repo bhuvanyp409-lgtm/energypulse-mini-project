@@ -5,10 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 
 import java.time.Clock;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -37,10 +35,9 @@ class OverviewServiceTest {
 
     @BeforeEach
     void setUp() {
-        InMemoryHomeRepository homeRepo =
-                new InMemoryHomeRepository(Clock.fixed(Instant.parse("2027-02-20T10:00:00Z"), ZoneOffset.UTC));
+        InMemoryHomeRepository homeRepo = new InMemoryHomeRepository();
         InMemoryReadingRepository readingRepo = new InMemoryReadingRepository();
-        HomeService homes = new HomeService(homeRepo, readingRepo);
+        HomeService homes = new HomeService(homeRepo, Clock.systemUTC());
         readings = new ReadingService(homeRepo, readingRepo);
         service = new OverviewService(homeRepo, readingRepo);
         flat = homes.create(new HomeRequest("Flat", null)).id();

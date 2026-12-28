@@ -5,6 +5,7 @@ import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -70,6 +71,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(CsvFormatException.class)
     public ResponseEntity<ApiError> badCsv(CsvFormatException ex) {
         return respond(HttpStatus.BAD_REQUEST, ApiError.of(400, ex.getMessage()));
+    }
+
+    /** The database refused a value, such as an infinite kW or the year 999999. */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiError> refused(DataIntegrityViolationException ex) {
+        log.warn("Refused by the database", ex);
+        return respond(HttpStatus.BAD_REQUEST, ApiError.of(400, "One of the values is out of range."));
     }
 
     /** No "file" part, or not a form upload at all. */

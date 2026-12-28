@@ -2,16 +2,21 @@ package com.bhuvan.energypulse.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import com.bhuvan.energypulse.dto.HomeRequest;
 import com.bhuvan.energypulse.dto.ReadingRequest;
@@ -20,8 +25,11 @@ import com.bhuvan.energypulse.dto.ReadingSummary;
 import com.bhuvan.energypulse.dto.ReadingsAddedResponse;
 import com.bhuvan.energypulse.exception.HomeNotFoundException;
 import com.bhuvan.energypulse.exception.InvalidDateRangeException;
+import com.bhuvan.energypulse.model.Home;
+import com.bhuvan.energypulse.repository.HomeRepository;
 import com.bhuvan.energypulse.repository.InMemoryHomeRepository;
 import com.bhuvan.energypulse.repository.InMemoryReadingRepository;
+import com.bhuvan.energypulse.repository.ReadingRepository;
 
 class ReadingServiceTest {
 
@@ -32,10 +40,9 @@ class ReadingServiceTest {
 
     @BeforeEach
     void setUp() {
-        InMemoryHomeRepository homeRepo =
-                new InMemoryHomeRepository(Clock.fixed(Instant.parse("2027-02-20T10:00:00Z"), ZoneOffset.UTC));
+        InMemoryHomeRepository homeRepo = new InMemoryHomeRepository();
         InMemoryReadingRepository readingRepo = new InMemoryReadingRepository();
-        homes = new HomeService(homeRepo, readingRepo);
+        homes = new HomeService(homeRepo, Clock.systemUTC());
         service = new ReadingService(homeRepo, readingRepo);
         flat = homes.create(new HomeRequest("Flat", null)).id();
         parents = homes.create(new HomeRequest("Parents", null)).id();
@@ -140,5 +147,17 @@ class ReadingServiceTest {
         assertThat(summary.first()).isEqualTo(t);
         assertThat(summary.last()).isEqualTo(t.plusMinutes(15L * (ReadingService.PAGE_ROWS + 49)));
         assertThat(service.summary(parents, null, null).first()).isNull();
+    }
+
+    @Test
+    void aHomeDeletedWhileSavingIsNotFound() {
+        HomeRepository homeRepo = mock(HomeRepository.class);
+        ReadingRepository readingRepo = mock(ReadingRepository.class);
+        when(homeRepo.findById(1)).thenReturn(Optional.of(new Home("Flat", null, Instant.EPOCH)), Optional.empty());
+        when(readingRepo.saveAll(anyLong(), anyList())).thenThrow(new DataIntegrityViolationException("no home"));
+
+        assertThatThrownBy(() -> new ReadingService(homeRepo, readingRepo)
+                .add(1, List.of(at("2025-01-01T10:00", 1.0))))
+                .isInstanceOf(HomeNotFoundException.class);
     }
 }

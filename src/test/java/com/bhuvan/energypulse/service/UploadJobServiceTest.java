@@ -38,10 +38,10 @@ class UploadJobServiceTest {
 
     private static final LocalDateTime START = LocalDateTime.of(2025, 1, 1, 0, 0);
 
-    private final InMemoryHomeRepository homeRepo = new InMemoryHomeRepository(Clock.systemUTC());
+    private final InMemoryHomeRepository homeRepo = new InMemoryHomeRepository();
     private final InMemoryReadingRepository readingRepo = new InMemoryReadingRepository();
     private final ReadingService readings = new ReadingService(homeRepo, readingRepo);
-    private final HomeService homes = new HomeService(homeRepo, readingRepo);
+    private final HomeService homes = new HomeService(homeRepo, Clock.systemUTC());
     private ExecutorService executor = new UploadConfig().uploadExecutor();
     private long flat;
     private long house;

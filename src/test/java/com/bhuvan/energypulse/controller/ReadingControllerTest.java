@@ -14,13 +14,17 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import com.bhuvan.energypulse.config.TestDatabase;
+
 @SpringBootTest
+@Import(TestDatabase.class)
 @AutoConfigureMockMvc
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 class ReadingControllerTest {
@@ -187,5 +191,17 @@ class ReadingControllerTest {
         mvc.perform(post("/api/homes/1/readings/csv").contentType(MediaType.TEXT_PLAIN).content("hello"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Send the CSV as a form upload, in a part named 'file'."));
+    }
+
+    @Test
+    void valuesTheDatabaseCannotStoreAre400() throws Exception {
+        for (String reading : new String[] {
+                "{\"timestamp\": \"2025-01-01T00:00\", \"kw\": 1e400}",
+                "{\"timestamp\": \"+999999-01-01T00:00\", \"kw\": 1}"}) {
+            mvc.perform(post("/api/homes/1/readings").contentType(MediaType.APPLICATION_JSON)
+                            .content("[" + reading + "]"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").value("One of the values is out of range."));
+        }
     }
 }

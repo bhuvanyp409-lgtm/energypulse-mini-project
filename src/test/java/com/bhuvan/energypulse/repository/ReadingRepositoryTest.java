@@ -4,62 +4,52 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertTimeout;
 
-import java.io.IOException;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.TimeZone;
 import java.util.concurrent.CompletableFuture;
 
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.core.io.ClassPathResource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
+import org.springframework.transaction.support.TransactionTemplate;
 
+import com.bhuvan.energypulse.config.TestDatabase;
+import com.bhuvan.energypulse.model.Home;
 import com.bhuvan.energypulse.model.MeterReading;
+import com.bhuvan.energypulse.model.Reading;
 
-import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
-
-class JdbcReadingRepositoryTest {
+@SpringBootTest
+@Import(TestDatabase.class)
+class ReadingRepositoryTest {
 
     private static final LocalDateTime START = LocalDateTime.parse("2025-01-01T00:00");
 
-    private static EmbeddedPostgres postgres;
-    private static JdbcTemplate jdbc;
+    @Autowired
+    private ReadingRepository repository;
+    @Autowired
+    private HomeRepository homes;
+    @Autowired
+    private TransactionTemplate transaction;
 
-    private JdbcReadingRepository repository;
     private long flat;
     private long parents;
 
-    @BeforeAll
-    static void startPostgres() throws IOException {
-        postgres = EmbeddedPostgres.start();
-        new ResourceDatabasePopulator(new ClassPathResource("db/schema.sql"))
-                .execute(postgres.getPostgresDatabase());
-        jdbc = new JdbcTemplate(postgres.getPostgresDatabase());
-    }
-
-    @AfterAll
-    static void stopPostgres() throws IOException {
-        if (postgres != null) {
-            postgres.close();
-        }
-    }
-
     @BeforeEach
     void setUp() {
-        repository = new JdbcReadingRepository(jdbc);
         flat = addHome("Flat");
         parents = addHome("Parents");
     }
 
-    private static long addHome(String name) {
-        return jdbc.queryForObject("INSERT INTO homes (name) VALUES (?) RETURNING id", Long.class, name);
+    private long addHome(String name) {
+        return homes.save(new Home(name, null, Instant.EPOCH)).getId();
     }
 
     private static MeterReading at(String time, double kw) {
@@ -135,14 +125,40 @@ class JdbcReadingRepositoryTest {
     }
 
     @Test
-    void deletesOnlyOneHomesReadings() {
+    void deletingAHomeDeletesOnlyItsReadings() {
         repository.saveAll(flat, everyMinute(3, 1.0));
         repository.saveAll(parents, everyMinute(3, 1.0));
 
-        repository.deleteAllForHome(flat);
+        transaction.execute(status -> homes.removeById(flat));
 
         assertThat(repository.count(flat)).isZero();
         assertThat(repository.count(parents)).isEqualTo(3);
+    }
+
+    @Test
+    void aHomeListsItsReadingsInOrder() {
+        repository.saveAll(flat, List.of(at("2025-01-02T10:00", 2.0), at("2025-01-01T10:00", 1.0)));
+        repository.saveAll(parents, everyMinute(3, 9.0));
+
+        List<Double> kw = transaction.execute(status -> homes.findById(flat).orElseThrow()
+                .getReadings().stream().map(Reading::getKw).toList());
+
+        assertThat(kw).containsExactly(1.0, 2.0);
+    }
+
+    @Test
+    void keepsTimesThatAClockChangeSkips() {
+        TimeZone before = TimeZone.getDefault();
+        TimeZone.setDefault(TimeZone.getTimeZone("America/New_York"));
+        try {
+            MeterReading skipped = at("2025-03-09T02:30", 1.0);
+            repository.saveAll(flat, List.of(skipped));
+
+            assertThat(repository.findBetween(flat, skipped.timestamp(), skipped.timestamp().plusMinutes(1)))
+                    .containsExactly(skipped);
+        } finally {
+            TimeZone.setDefault(before);
+        }
     }
 
     @Test
