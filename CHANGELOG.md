@@ -2,6 +2,15 @@
 
 Newest first.
 
+## Homes and readings kept in PostgreSQL
+
+**Added**
+- Homes and readings are still there after a restart. Upload progress is still lost.
+- The app now needs a PostgreSQL database called `energypulse`. It creates its tables on the first start.
+
+**Fixed**
+- A reading for a home that is deleted during an upload gives a 404 instead of being kept.
+
 ## Readings in PostgreSQL
 
 **Added**

@@ -16,7 +16,7 @@ What's done and what's next. Each item is finished when its check passes and the
 
 - [x] PostgreSQL schema for `homes` and `readings`; the energy report in plain SQL. *Check:* The SQL report matches the Java overview.
 - [x] `JdbcReadingRepository` with `JdbcTemplate` and batch inserts. *Check:* 50,000 readings load in a few seconds.
-- [ ] Spring Data JPA entities (`Home`, `Reading`, `@OneToMany`) replace the in-memory repositories. *Check:* Data survives a restart; earlier tests still pass.
+- [x] Spring Data JPA entities (`Home`, `Reading`, `@OneToMany`) replace the in-memory repositories. *Check:* Data survives a restart; earlier tests still pass.
 - [ ] Flyway migrations; transactional uploads; index on `(home_id, ts)` checked with `EXPLAIN ANALYZE`. *Check:* A bad row rolls back the whole upload.
 - [ ] Pagination, sorting and filtering; OpenAPI docs with springdoc; N+1 query check. *Check:* Swagger UI lists every endpoint.
 
