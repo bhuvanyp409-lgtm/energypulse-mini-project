@@ -9,6 +9,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.LocalDateTime;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -203,5 +207,19 @@ class ReadingControllerTest {
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.message").value("One of the values is out of range."));
         }
+    }
+
+    @Test
+    void aValueTheDatabaseRefusesSavesNoneOfTheUpload() throws Exception {
+        LocalDateTime start = LocalDateTime.parse("2025-01-01T00:00");
+        String good = IntStream.range(0, 1500)
+                .mapToObj(i -> "{\"timestamp\": \"" + start.plusMinutes(i) + "\", \"kw\": 1}")
+                .collect(Collectors.joining(","));
+
+        mvc.perform(post("/api/homes/1/readings").contentType(MediaType.APPLICATION_JSON)
+                        .content("[" + good + ", {\"timestamp\": \"+999999-01-01T00:00\", \"kw\": 1}]"))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(get("/api/homes/1/readings")).andExpect(jsonPath("$.length()").value(0));
     }
 }
