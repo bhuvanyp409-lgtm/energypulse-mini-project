@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.TreeMap;
 
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.bhuvan.energypulse.model.MeterReading;
 
@@ -21,7 +22,11 @@ class ReadingBatchRepositoryImpl implements ReadingBatchRepository {
     }
 
     @Override
+    @Transactional
     public int saveAll(long homeId, List<MeterReading> readings) {
+        // Makes deleting the home wait for this upload. Otherwise the two can deadlock.
+        jdbc.queryForList("SELECT id FROM homes WHERE id = ? FOR KEY SHARE", Long.class, homeId);
+
         // Saving in time order stops two uploads for one home from deadlocking.
         TreeMap<LocalDateTime, MeterReading> latest = new TreeMap<>();
         readings.forEach(reading -> latest.put(reading.timestamp(), reading));
