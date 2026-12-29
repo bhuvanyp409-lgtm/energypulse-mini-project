@@ -2,6 +2,7 @@ package com.bhuvan.energypulse.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -9,6 +10,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 import com.bhuvan.energypulse.EnergyPulseApplication;
 import com.bhuvan.energypulse.dto.HomeRequest;
@@ -43,5 +47,20 @@ class RestartTest {
             assertThat(app.getBean(ReadingService.class).list(saved.id(), null, null))
                     .containsExactly(new ReadingResponse(time, 1.25));
         }
+    }
+
+    @Test
+    void keepsHomesFromADatabaseMadeBeforeFlyway() throws Exception {
+        String url = TestDatabase.newDatabase();
+        JdbcTemplate jdbc = new JdbcTemplate(new DriverManagerDataSource(url));
+        jdbc.execute(new ClassPathResource("db/migration/V1__create_homes_and_readings.sql")
+                .getContentAsString(StandardCharsets.UTF_8));
+        jdbc.update("INSERT INTO homes (name) VALUES ('Flat')");
+
+        try (ConfigurableApplicationContext app = start(url)) {
+            assertThat(app.getBean(HomeService.class).list()).extracting(HomeResponse::name).containsExactly("Flat");
+        }
+        assertThat(jdbc.queryForList("SELECT version FROM flyway_schema_history WHERE success", String.class))
+                .contains("1");
     }
 }
