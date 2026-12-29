@@ -12,6 +12,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.TimeZone;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.bhuvan.energypulse.config.TestDatabase;
@@ -38,6 +41,8 @@ class ReadingRepositoryTest {
     private HomeRepository homes;
     @Autowired
     private TransactionTemplate transaction;
+    @Autowired
+    private JdbcTemplate jdbc;
 
     private long flat;
     private long parents;
@@ -165,6 +170,49 @@ class ReadingRepositoryTest {
     void readingsNeedAHome() {
         assertThatThrownBy(() -> repository.saveAll(-1, everyMinute(1, 1.0)))
                 .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void aBadRowRollsBackTheEarlierBatches() {
+        repository.saveAll(flat, everyMinute(1, 1.0));
+        List<MeterReading> readings = everyMinute(2500, 2.0);
+        readings.set(2400, new MeterReading(START.plusMinutes(2400), -1));
+
+        assertThatThrownBy(() -> repository.saveAll(flat, readings))
+                .isInstanceOf(DataIntegrityViolationException.class);
+
+        assertThat(all(flat)).containsExactly(new MeterReading(START, 1.0));
+    }
+
+    @Test
+    void deletingAHomeWaitsForItsUpload() {
+        repository.saveAll(flat, everyMinute(2, 1.0));
+
+        CompletableFuture<Integer> deleted = transaction.execute(status -> {
+            repository.saveAll(flat, List.of(new MeterReading(START.plusMinutes(1), 2.0)));
+            CompletableFuture<Integer> delete = CompletableFuture.supplyAsync(
+                    () -> transaction.execute(other -> homes.removeById(flat)));
+            assertThatThrownBy(() -> delete.get(300, TimeUnit.MILLISECONDS)).isInstanceOf(TimeoutException.class);
+            repository.saveAll(flat, List.of(new MeterReading(START, 2.0)));
+            return delete;
+        });
+
+        assertThat(deleted.join()).isEqualTo(1);
+        assertThat(repository.count(flat)).isZero();
+    }
+
+    @Test
+    void aDateRangeUsesTheIndex() {
+        repository.saveAll(flat, everyMinute(20_000, 0.5));
+        repository.saveAll(parents, everyMinute(20_000, 0.5));
+        jdbc.execute("ANALYZE readings");
+
+        List<String> plan = jdbc.queryForList("""
+                EXPLAIN ANALYZE SELECT ts, kw FROM readings
+                WHERE home_id = ? AND ts >= ? AND ts < ? ORDER BY ts""",
+                String.class, flat, START, START.plusDays(1));
+
+        assertThat(String.join("\n", plan)).contains("readings_pkey").doesNotContain("Seq Scan");
     }
 
     @Test

@@ -5,17 +5,16 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 
@@ -29,8 +28,7 @@ class SchemaTest {
     @BeforeAll
     static void startPostgres() throws IOException {
         postgres = EmbeddedPostgres.start();
-        new ResourceDatabasePopulator(new ClassPathResource("db/schema.sql"))
-                .execute(postgres.getPostgresDatabase());
+        Flyway.configure().dataSource(postgres.getPostgresDatabase()).load().migrate();
         jdbc = new JdbcTemplate(postgres.getPostgresDatabase());
     }
 

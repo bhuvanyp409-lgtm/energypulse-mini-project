@@ -17,13 +17,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
-import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 
 import com.bhuvan.energypulse.dto.DemandLevels;
 import com.bhuvan.energypulse.dto.HourlyAverage;
@@ -52,8 +52,7 @@ class EnergyReportSqlTest {
     @BeforeAll
     static void startPostgres() throws IOException {
         postgres = EmbeddedPostgres.start();
-        new ResourceDatabasePopulator(new ClassPathResource("db/schema.sql"))
-                .execute(postgres.getPostgresDatabase());
+        Flyway.configure().dataSource(postgres.getPostgresDatabase()).load().migrate();
         jdbc = new NamedParameterJdbcTemplate(postgres.getPostgresDatabase());
         queries = new ClassPathResource("db/energy-report.sql")
                 .getContentAsString(StandardCharsets.UTF_8).strip().split(";");
