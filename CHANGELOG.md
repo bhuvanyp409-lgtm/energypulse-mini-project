@@ -2,6 +2,15 @@
 
 Newest first.
 
+## Flyway and all-or-nothing uploads
+
+**Added**
+- Flyway creates and updates the tables when the app starts. A database from an earlier version keeps its data.
+- Deleting a home waits for readings that are being saved to it.
+
+**Fixed**
+- A value the database refuses no longer leaves part of the upload saved.
+
 ## Homes and readings kept in PostgreSQL
 
 **Added**

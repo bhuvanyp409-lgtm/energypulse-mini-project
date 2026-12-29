@@ -6,7 +6,7 @@
 
 EnergyPulse takes the readings from a home's smart meter and shows when it uses the most power, how that changes over the week and the year, and what counts as high demand for that home. Costs, forecasts and unusual-reading alerts are planned.
 
-**Status:** homes, meter readings, CSV upload (large files in the background), the usage overview and a page with each home's daily pattern work. Homes and readings are kept in PostgreSQL. Next is Flyway migrations and uploads that save completely or not at all. See the [roadmap](docs/ROADMAP.md) and [changelog](CHANGELOG.md).
+**Status:** homes, meter readings, CSV upload (large files in the background), the usage overview and a page with each home's daily pattern work. Homes and readings are kept in PostgreSQL. An upload saves completely or not at all. Next is paging, sorting and API docs. See the [roadmap](docs/ROADMAP.md) and [changelog](CHANGELOG.md).
 
 ## Run it
 
@@ -103,12 +103,13 @@ src/main/java/com/bhuvan/energypulse/
 ├── exception/     errors and the global handler
 └── config/
 
-src/main/resources/db/    PostgreSQL tables and the SQL report
+src/main/resources/db/              the SQL report
+src/main/resources/db/migration/    PostgreSQL tables, created by Flyway
 ```
 
 ## Tech
 
-Java 17, Spring Boot 4.2, Spring MVC, Java Streams, Thymeleaf, HTML and CSS, PostgreSQL, Spring Data JPA, Maven, Bean Validation, JUnit 5, AssertJ, MockMvc.
+Java 17, Spring Boot 4.2, Spring MVC, Java Streams, Thymeleaf, HTML and CSS, PostgreSQL, Flyway, Spring Data JPA, Maven, Bean Validation, JUnit 5, AssertJ, MockMvc.
 
 ## License
 
