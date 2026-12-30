@@ -7,6 +7,9 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -28,6 +31,7 @@ import com.bhuvan.energypulse.dto.ReadingForm;
 import com.bhuvan.energypulse.exception.CsvFormatException;
 import com.bhuvan.energypulse.exception.HomeNotFoundException;
 import com.bhuvan.energypulse.exception.InvalidDateRangeException;
+import com.bhuvan.energypulse.exception.InvalidPageRequestException;
 import com.bhuvan.energypulse.exception.UploadQueueFullException;
 import com.bhuvan.energypulse.service.CsvUploadService;
 import com.bhuvan.energypulse.service.HomeService;
@@ -40,6 +44,8 @@ import jakarta.validation.Valid;
 /** The readings page for one home. */
 @Controller
 public class ReadingPageController {
+
+    static final int PAGE_ROWS = 200;
 
     private final HomeService homes;
     private final ReadingService readings;
@@ -61,7 +67,7 @@ public class ReadingPageController {
     public String page(@PathVariable long id,
                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
-                       Model model, RedirectAttributes redirect) {
+                       Pageable pageable, Model model, RedirectAttributes redirect) {
         try {
             model.addAttribute("home", homes.get(id));
         } catch (HomeNotFoundException e) {
@@ -71,7 +77,7 @@ public class ReadingPageController {
         if (!model.containsAttribute("readingForm")) {
             model.addAttribute("readingForm", new ReadingForm());
         }
-        fill(model, id, from, to);
+        fill(model, id, from, to, PageRequest.of(pageable.getPageNumber(), PAGE_ROWS, pageable.getSort()));
         return "readings";
     }
 
@@ -81,7 +87,7 @@ public class ReadingPageController {
         try {
             model.addAttribute("home", homes.get(id));
             if (errors.hasErrors()) {
-                fill(model, id, null, null);
+                fill(model, id, null, null, PageRequest.of(0, PAGE_ROWS));
                 return "readings";
             }
             readings.add(id, List.of(form.toRequest()));
@@ -141,15 +147,24 @@ public class ReadingPageController {
         return text + ".";
     }
 
-    private void fill(Model model, long id, LocalDate from, LocalDate to) {
+    private void fill(Model model, long id, LocalDate from, LocalDate to, Pageable pageable) {
         model.addAttribute("from", from);
         model.addAttribute("to", to);
-        model.addAttribute("pageRows", ReadingService.PAGE_ROWS);
+        // As it was in the address, so that links to other pages keep it.
+        model.addAttribute("sort", pageable.getSort().stream().findFirst().map(ReadingPageController::param).orElse(null));
         try {
-            model.addAttribute("summary", readings.summary(id, from, to));
+            model.addAttribute("summary", readings.summary(id, from, to, pageable));
         } catch (InvalidDateRangeException e) {
             model.addAttribute("error", e.getMessage());
-            model.addAttribute("summary", readings.summary(id, null, null));
+            model.addAttribute("summary", readings.summary(id, null, null, pageable));
+        } catch (InvalidPageRequestException e) {
+            model.addAttribute("error", e.getMessage());
+            model.addAttribute("sort", null);
+            model.addAttribute("summary", readings.summary(id, null, null, PageRequest.of(0, PAGE_ROWS)));
         }
+    }
+
+    private static String param(Sort.Order order) {
+        return order.getProperty() + (order.isAscending() ? ",asc" : ",desc");
     }
 }

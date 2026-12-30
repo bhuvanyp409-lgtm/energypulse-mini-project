@@ -21,6 +21,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -92,6 +95,20 @@ class ReadingRepositoryTest {
 
         assertThat(repository.findBetween(flat, START, START.plusDays(1)))
                 .extracting(MeterReading::kw).containsExactly(2.0, 3.0);
+    }
+
+    @Test
+    void aPageIsSortedAndCountsOnlyTheRange() {
+        repository.saveAll(flat, List.of(
+                at("2025-01-01T10:00", 1.0), at("2025-01-01T11:00", 3.0),
+                at("2025-01-01T12:00", 2.0), at("2025-01-02T10:00", 9.0)));
+        repository.saveAll(parents, List.of(at("2025-01-01T10:00", 8.0)));
+
+        Page<MeterReading> page = repository.findPage(flat, START, START.plusDays(1),
+                PageRequest.of(0, 2, Sort.by("kw").descending().and(Sort.by("id.timestamp"))));
+
+        assertThat(page).containsExactly(at("2025-01-01T11:00", 3.0), at("2025-01-01T12:00", 2.0));
+        assertThat(page.getTotalElements()).isEqualTo(3);
     }
 
     @Test

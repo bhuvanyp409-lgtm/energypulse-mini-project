@@ -6,6 +6,8 @@ import java.net.URI;
 import java.time.LocalDate;
 import java.util.List;
 
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Size;
@@ -44,6 +47,7 @@ public class ReadingController {
     }
 
     @PostMapping
+    @ApiResponse(responseCode = "201", useReturnTypeSchema = true)
     public ResponseEntity<ReadingsAddedResponse> add(
             @PathVariable long homeId,
             @RequestBody
@@ -55,6 +59,7 @@ public class ReadingController {
     }
 
     @PostMapping("/csv")
+    @ApiResponse(responseCode = "201", useReturnTypeSchema = true)
     public ResponseEntity<CsvUploadResponse> upload(@PathVariable long homeId, @RequestParam MultipartFile file)
             throws IOException {
         try (InputStream in = file.getInputStream()) {
@@ -65,10 +70,11 @@ public class ReadingController {
 
     /** Both dates are optional and inclusive. */
     @GetMapping
-    public List<ReadingResponse> list(
+    public ResponseEntity<List<ReadingResponse>> list(
             @PathVariable long homeId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        return service.list(homeId, from, to);
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @ParameterObject Pageable pageable) {
+        return PagedList.of(service.list(homeId, from, to, pageable));
     }
 }

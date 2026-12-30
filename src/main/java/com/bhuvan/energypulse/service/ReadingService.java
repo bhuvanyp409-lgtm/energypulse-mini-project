@@ -3,10 +3,13 @@ package com.bhuvan.energypulse.service;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import com.bhuvan.energypulse.dto.ReadingRequest;
@@ -24,7 +27,7 @@ public class ReadingService {
 
     private static final Logger log = LoggerFactory.getLogger(ReadingService.class);
 
-    public static final int PAGE_ROWS = 200;
+    private static final Map<String, String> SORTABLE = Map.of("timestamp", "id.timestamp", "kw", "kw");
 
     private final HomeRepository homes;
     private final ReadingRepository readings;
@@ -53,27 +56,21 @@ public class ReadingService {
     }
 
     /** from and to can be null for no limit. to includes the whole day. */
-    public List<ReadingResponse> list(long homeId, LocalDate from, LocalDate to) {
+    public Page<ReadingResponse> list(long homeId, LocalDate from, LocalDate to, Pageable pageable) {
         requireHome(homeId);
-        return find(homeId, from, to).stream().map(ReadingResponse::from).toList();
-    }
-
-    public ReadingSummary summary(long homeId, LocalDate from, LocalDate to) {
-        requireHome(homeId);
-        List<MeterReading> matched = find(homeId, from, to);
-        List<ReadingResponse> shown = matched.stream().limit(PAGE_ROWS).map(ReadingResponse::from).toList();
-        return new ReadingSummary(shown, matched.size(), readings.count(homeId),
-                readings.findFirst(homeId).map(MeterReading::timestamp).orElse(null),
-                readings.findLast(homeId).map(MeterReading::timestamp).orElse(null));
-    }
-
-    private List<MeterReading> find(long homeId, LocalDate from, LocalDate to) {
         if (from != null && to != null && from.isAfter(to)) {
             throw new InvalidDateRangeException(from, to);
         }
         LocalDateTime start = from == null ? LocalDateTime.MIN : from.atStartOfDay();
         LocalDateTime end = to == null ? LocalDateTime.MAX : to.plusDays(1).atStartOfDay();
-        return readings.findBetween(homeId, start, end);
+        return readings.findPage(homeId, start, end, Paging.resolve(pageable, SORTABLE, "id.timestamp"))
+                .map(ReadingResponse::from);
+    }
+
+    public ReadingSummary summary(long homeId, LocalDate from, LocalDate to, Pageable pageable) {
+        return new ReadingSummary(list(homeId, from, to, pageable), readings.count(homeId),
+                readings.findFirst(homeId).map(MeterReading::timestamp).orElse(null),
+                readings.findLast(homeId).map(MeterReading::timestamp).orElse(null));
     }
 
     void requireHome(long homeId) {

@@ -56,6 +56,7 @@
       <form class="filter-form" th:action="@{/homes/{id}/readings(id=${home.id})}" method="get">
         <label><span>From</span><input type="date" name="from" th:value="${from}"></label>
         <label><span>To</span><input type="date" name="to" th:value="${to}"></label>
+        <input type="hidden" name="sort" th:if="${sort}" th:value="${sort}">
         <button type="submit">Show</button>
         <a th:if="${from != null or to != null}" th:href="@{/homes/{id}/readings(id=${home.id})}">Clear</a>
       </form>
@@ -64,21 +65,40 @@
         <span th:text="${error}">error</span> Showing all readings instead.
       </p>
 
-      <p class="empty" th:if="${summary.matched == 0 and summary.stored > 0}">No readings in that range.</p>
-
-      <table class="readings" th:unless="${summary.matched == 0}">
-        <thead><tr><th scope="col">Time</th><th scope="col" class="num">kW</th></tr></thead>
-        <tbody>
-          <tr th:each="r : ${summary.shown}">
-            <td th:text="${#temporals.format(r.timestamp, 'EEE d MMM yyyy, HH:mm')}">time</td>
-            <td class="num" th:text="${#numbers.formatDecimal(r.kw, 1, 3)}">0.000</td>
-          </tr>
-        </tbody>
-      </table>
-      <p class="note" th:if="${summary.matched > pageRows}">
-        Showing the first <span th:text="${pageRows}">200</span> of
-        <span th:text="${summary.matched}">0</span>. Pick a shorter date range to see the rest.
+      <p class="empty" th:if="${summary.page.totalElements == 0 and summary.stored > 0}">No readings in that range.</p>
+      <p class="empty" th:if="${summary.page.totalElements > 0 and !summary.page.hasContent()}">
+        There is no page this far.
+        <a th:href="@{/homes/{id}/readings(id=${home.id},from=${from},to=${to},sort=${sort})}">Go to the first page</a>
       </p>
+
+      <th:block th:if="${summary.page.hasContent()}" th:with="byKw=${sort != null and #strings.startsWith(sort, 'kw')},
+                                                             down=${sort != null and #strings.endsWith(sort, 'desc')}">
+        <table class="readings">
+          <thead><tr>
+            <th scope="col" th:attr="aria-sort=${byKw ? null : (down ? 'descending' : 'ascending')}">
+              <a th:href="@{/homes/{id}/readings(id=${home.id},from=${from},to=${to},sort=${byKw or down ? 'timestamp,asc' : 'timestamp,desc'})}">Time</a>
+              <span th:unless="${byKw}" th:text="${down ? '↓' : '↑'}" aria-hidden="true">↑</span>
+            </th>
+            <th scope="col" class="num" th:attr="aria-sort=${byKw ? (down ? 'descending' : 'ascending') : null}">
+              <a th:href="@{/homes/{id}/readings(id=${home.id},from=${from},to=${to},sort=${byKw and down ? 'kw,asc' : 'kw,desc'})}">kW</a>
+              <span th:if="${byKw}" th:text="${down ? '↓' : '↑'}" aria-hidden="true">↓</span>
+            </th>
+          </tr></thead>
+          <tbody>
+            <tr th:each="r : ${summary.page}">
+              <td th:text="${#temporals.format(r.timestamp, 'EEE d MMM yyyy, HH:mm')}">time</td>
+              <td class="num" th:text="${#numbers.formatDecimal(r.kw, 1, 3)}">0.000</td>
+            </tr>
+          </tbody>
+        </table>
+        <nav class="pages" th:if="${summary.page.totalPages > 1}" aria-label="Pages">
+          <a th:if="${summary.page.hasPrevious()}"
+             th:href="@{/homes/{id}/readings(id=${home.id},from=${from},to=${to},sort=${sort},page=${summary.page.number - 1})}">Previous</a>
+          <span th:text="|Page ${summary.page.number + 1} of ${summary.page.totalPages}|">Page 1 of 1</span>
+          <a th:if="${summary.page.hasNext()}"
+             th:href="@{/homes/{id}/readings(id=${home.id},from=${from},to=${to},sort=${sort},page=${summary.page.number + 1})}">Next</a>
+        </nav>
+      </th:block>
     </section>
   </main>
 </body>

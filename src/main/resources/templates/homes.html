@@ -38,7 +38,13 @@
     </section>
 
     <section>
-      <ul class="home-list" th:unless="${#lists.isEmpty(homes)}">
+      <form class="filter-form" th:if="${homes.totalElements > 0 or !#strings.isEmpty(search)}" th:action="@{/}" method="get">
+        <label><span>Search by name or city</span><input type="search" name="search" th:value="${search}"></label>
+        <button type="submit">Search</button>
+        <a th:unless="${#strings.isEmpty(search)}" th:href="@{/}">Clear</a>
+      </form>
+
+      <ul class="home-list" th:if="${homes.hasContent()}">
         <li th:each="home : ${homes}">
           <div>
             <strong><a th:href="@{/homes/{id}(id=${home.id})}" th:text="${home.name}">Home name</a></strong>
@@ -52,7 +58,16 @@
           </div>
         </li>
       </ul>
-      <p class="empty" th:if="${#lists.isEmpty(homes)}">No homes yet. Add your first one above.</p>
+      <nav class="pages" th:if="${homes.totalPages > 1}" aria-label="Pages">
+        <a th:if="${homes.hasPrevious()}" th:href="@{/(search=${search},page=${homes.number - 1})}">Previous</a>
+        <span th:text="|Page ${homes.number + 1} of ${homes.totalPages}|">Page 1 of 1</span>
+        <a th:if="${homes.hasNext()}" th:href="@{/(search=${search},page=${homes.number + 1})}">Next</a>
+      </nav>
+      <p class="empty" th:if="${homes.totalElements == 0 and #strings.isEmpty(search)}">No homes yet. Add your first one above.</p>
+      <p class="empty" th:if="${homes.totalElements == 0 and !#strings.isEmpty(search)}">No homes match your search.</p>
+      <p class="empty" th:if="${homes.totalElements > 0 and !homes.hasContent()}">
+        There is no page this far. <a th:href="@{/(search=${search})}">Go to the first page</a>
+      </p>
     </section>
   </main>
 </body>

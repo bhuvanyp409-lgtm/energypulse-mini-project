@@ -2,6 +2,14 @@
 
 Newest first.
 
+## Pages, sorting, search and API docs
+
+**Added**
+- `GET /api/homes` and `GET /api/homes/{id}/readings` take `page`, `size` and `sort`. They now return 100 rows unless you ask for more (up to 1,000), with the full count in `X-Total-Count`.
+- Search homes by name or city, in the API and on the homes page.
+- The readings page shows every reading, 200 at a time, and sorts by time or kW.
+- API docs you can try out at `/swagger-ui.html`.
+
 ## Flyway and all-or-nothing uploads
 
 **Added**

@@ -8,9 +8,13 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentSkipListMap;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+
 import com.bhuvan.energypulse.model.MeterReading;
 
-/** Lets the service tests run without a database. */
+/** Lets the service tests run without a database. Always sorts oldest first. */
 public class InMemoryReadingRepository implements ReadingRepository {
 
     private final Map<Long, NavigableMap<LocalDateTime, Double>> byHome = new ConcurrentHashMap<>();
@@ -33,6 +37,16 @@ public class InMemoryReadingRepository implements ReadingRepository {
         return series(homeId).subMap(from, true, to, false).entrySet().stream()
                 .map(e -> new MeterReading(e.getKey(), e.getValue()))
                 .toList();
+    }
+
+    @Override
+    public Page<MeterReading> findPage(long homeId, LocalDateTime from, LocalDateTime to, Pageable pageable) {
+        List<MeterReading> all = findBetween(homeId, from, to);
+        if (pageable.isUnpaged()) {
+            return new PageImpl<>(all);
+        }
+        List<MeterReading> page = all.stream().skip(pageable.getOffset()).limit(pageable.getPageSize()).toList();
+        return new PageImpl<>(page, pageable, all.size());
     }
 
     @Override

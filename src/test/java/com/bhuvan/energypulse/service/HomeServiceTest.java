@@ -9,6 +9,7 @@ import java.time.ZoneOffset;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.Pageable;
 
 import com.bhuvan.energypulse.dto.HomeRequest;
 import com.bhuvan.energypulse.dto.HomeResponse;
@@ -52,7 +53,7 @@ class HomeServiceTest {
         service.create(new HomeRequest("B", null));
         service.create(new HomeRequest("C", null));
 
-        assertThat(service.list()).extracting(HomeResponse::name).containsExactly("A", "B", "C");
+        assertThat(service.list(null, Pageable.unpaged())).extracting(HomeResponse::name).containsExactly("A", "B", "C");
     }
 
     @Test
@@ -79,7 +80,7 @@ class HomeServiceTest {
 
         service.delete(id);
 
-        assertThat(service.list()).isEmpty();
+        assertThat(service.list(null, Pageable.unpaged())).isEmpty();
         assertThatThrownBy(() -> service.get(id)).isInstanceOf(HomeNotFoundException.class);
     }
 }

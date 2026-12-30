@@ -6,11 +6,14 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentSkipListMap;
 import java.util.concurrent.atomic.AtomicLong;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import com.bhuvan.energypulse.model.Home;
 
-/** Lets the service tests run without a database. */
+/** Lets the service tests run without a database. Doesn't search, sort or page. */
 public class InMemoryHomeRepository implements HomeRepository {
 
     private final Map<Long, Home> homes = new ConcurrentSkipListMap<>();
@@ -31,8 +34,8 @@ public class InMemoryHomeRepository implements HomeRepository {
     }
 
     @Override
-    public List<Home> findAllByOrderById() {
-        return List.copyOf(homes.values());
+    public Page<Home> search(String text, Pageable pageable) {
+        return new PageImpl<>(List.copyOf(homes.values()));
     }
 
     @Override

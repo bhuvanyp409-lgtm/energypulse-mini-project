@@ -17,6 +17,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import com.bhuvan.energypulse.dto.HomeRequest;
 import com.bhuvan.energypulse.dto.ReadingRequest;
@@ -56,7 +58,7 @@ class ReadingServiceTest {
     void readingsComeBackOldestFirst() {
         service.add(flat, List.of(at("2025-01-02T10:00", 2.0), at("2025-01-01T10:00", 1.0)));
 
-        assertThat(service.list(flat, null, null))
+        assertThat(service.list(flat, null, null, Pageable.unpaged()).getContent())
                 .extracting(ReadingResponse::kw).containsExactly(1.0, 2.0);
     }
 
@@ -64,8 +66,8 @@ class ReadingServiceTest {
     void oneHomesReadingsAreNotVisibleFromAnother() {
         service.add(flat, List.of(at("2025-01-01T10:00", 1.0)));
 
-        assertThat(service.list(parents, null, null)).isEmpty();
-        assertThat(service.list(flat, null, null)).hasSize(1);
+        assertThat(service.list(parents, null, null, Pageable.unpaged()).getContent()).isEmpty();
+        assertThat(service.list(flat, null, null, Pageable.unpaged()).getContent()).hasSize(1);
     }
 
     @Test
@@ -77,7 +79,7 @@ class ReadingServiceTest {
         assertThat(result.added()).isEqualTo(1);
         assertThat(result.replaced()).isEqualTo(1);
         assertThat(result.total()).isEqualTo(2);
-        assertThat(service.list(flat, null, null).get(0).kw()).isEqualTo(3.0);
+        assertThat(service.list(flat, null, null, Pageable.unpaged()).getContent().get(0).kw()).isEqualTo(3.0);
     }
 
     @Test
@@ -88,7 +90,7 @@ class ReadingServiceTest {
                 at("2025-01-02T23:59", 3.0),
                 at("2025-01-03T00:00", 4.0)));
 
-        List<ReadingResponse> found = service.list(flat, LocalDate.parse("2025-01-01"), LocalDate.parse("2025-01-02"));
+        List<ReadingResponse> found = service.list(flat, LocalDate.parse("2025-01-01"), LocalDate.parse("2025-01-02"), Pageable.unpaged()).getContent();
 
         assertThat(found).extracting(ReadingResponse::kw).containsExactly(2.0, 3.0);
     }
@@ -97,20 +99,20 @@ class ReadingServiceTest {
     void onlyFromOrOnlyToIsOpenEnded() {
         service.add(flat, List.of(at("2025-01-01T10:00", 1.0), at("2025-02-01T10:00", 2.0)));
 
-        assertThat(service.list(flat, LocalDate.parse("2025-01-15"), null)).extracting(ReadingResponse::kw).containsExactly(2.0);
-        assertThat(service.list(flat, null, LocalDate.parse("2025-01-15"))).extracting(ReadingResponse::kw).containsExactly(1.0);
+        assertThat(service.list(flat, LocalDate.parse("2025-01-15"), null, Pageable.unpaged()).getContent()).extracting(ReadingResponse::kw).containsExactly(2.0);
+        assertThat(service.list(flat, null, LocalDate.parse("2025-01-15"), Pageable.unpaged()).getContent()).extracting(ReadingResponse::kw).containsExactly(1.0);
     }
 
     @Test
     void rangeWithNoReadingsIsEmptyNotAnError() {
         service.add(flat, List.of(at("2025-01-01T10:00", 1.0)));
 
-        assertThat(service.list(flat, LocalDate.parse("2026-01-01"), LocalDate.parse("2026-01-31"))).isEmpty();
+        assertThat(service.list(flat, LocalDate.parse("2026-01-01"), LocalDate.parse("2026-01-31"), Pageable.unpaged()).getContent()).isEmpty();
     }
 
     @Test
     void reversedRangeIsRejected() {
-        assertThatThrownBy(() -> service.list(flat, LocalDate.parse("2025-03-01"), LocalDate.parse("2025-01-01")))
+        assertThatThrownBy(() -> service.list(flat, LocalDate.parse("2025-03-01"), LocalDate.parse("2025-01-01"), Pageable.unpaged()).getContent())
                 .isInstanceOf(InvalidDateRangeException.class)
                 .hasMessageContaining("is after");
     }
@@ -119,7 +121,7 @@ class ReadingServiceTest {
     void unknownHomeIsNotFoundAndNothingIsStored() {
         assertThatThrownBy(() -> service.add(99, List.of(at("2025-01-01T10:00", 1.0))))
                 .isInstanceOf(HomeNotFoundException.class);
-        assertThatThrownBy(() -> service.list(99, null, null)).isInstanceOf(HomeNotFoundException.class);
+        assertThatThrownBy(() -> service.list(99, null, null, Pageable.unpaged()).getContent()).isInstanceOf(HomeNotFoundException.class);
     }
 
     @Test
@@ -128,25 +130,25 @@ class ReadingServiceTest {
 
         homes.delete(flat);
 
-        assertThatThrownBy(() -> service.list(flat, null, null)).isInstanceOf(HomeNotFoundException.class);
+        assertThatThrownBy(() -> service.list(flat, null, null, Pageable.unpaged()).getContent()).isInstanceOf(HomeNotFoundException.class);
     }
 
     @Test
     void summaryGivesTheSpanAndLimitsRows() {
         List<ReadingRequest> many = new java.util.ArrayList<>();
         LocalDateTime t = LocalDateTime.parse("2025-01-01T00:00");
-        for (int i = 0; i < ReadingService.PAGE_ROWS + 50; i++) {
+        for (int i = 0; i < 250; i++) {
             many.add(new ReadingRequest(t.plusMinutes(15L * i), 0.5));
         }
         service.add(flat, many);
 
-        ReadingSummary summary = service.summary(flat, null, null);
+        ReadingSummary summary = service.summary(flat, null, null, PageRequest.of(0, 200));
 
-        assertThat(summary.shown()).hasSize(ReadingService.PAGE_ROWS);
-        assertThat(summary.matched()).isEqualTo(ReadingService.PAGE_ROWS + 50);
+        assertThat(summary.page()).hasSize(200);
+        assertThat(summary.page().getTotalElements()).isEqualTo(250);
         assertThat(summary.first()).isEqualTo(t);
-        assertThat(summary.last()).isEqualTo(t.plusMinutes(15L * (ReadingService.PAGE_ROWS + 49)));
-        assertThat(service.summary(parents, null, null).first()).isNull();
+        assertThat(summary.last()).isEqualTo(t.plusMinutes(15L * 249));
+        assertThat(service.summary(parents, null, null, PageRequest.of(0, 200)).first()).isNull();
     }
 
     @Test

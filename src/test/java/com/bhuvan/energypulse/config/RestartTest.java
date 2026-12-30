@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.data.domain.Pageable;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
@@ -43,8 +44,8 @@ class RestartTest {
         }
 
         try (ConfigurableApplicationContext app = start(url)) {
-            assertThat(app.getBean(HomeService.class).list()).containsExactly(saved);
-            assertThat(app.getBean(ReadingService.class).list(saved.id(), null, null))
+            assertThat(app.getBean(HomeService.class).list(null, Pageable.unpaged())).containsExactly(saved);
+            assertThat(app.getBean(ReadingService.class).list(saved.id(), null, null, Pageable.unpaged()).getContent())
                     .containsExactly(new ReadingResponse(time, 1.25));
         }
     }
@@ -58,7 +59,7 @@ class RestartTest {
         jdbc.update("INSERT INTO homes (name) VALUES ('Flat')");
 
         try (ConfigurableApplicationContext app = start(url)) {
-            assertThat(app.getBean(HomeService.class).list()).extracting(HomeResponse::name).containsExactly("Flat");
+            assertThat(app.getBean(HomeService.class).list(null, Pageable.unpaged())).extracting(HomeResponse::name).containsExactly("Flat");
         }
         assertThat(jdbc.queryForList("SELECT version FROM flyway_schema_history WHERE success", String.class))
                 .contains("1");

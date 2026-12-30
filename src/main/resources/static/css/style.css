@@ -90,6 +90,8 @@ h2 { font-size: 1.4rem; margin: 0 0 0.75rem; }
 .add-form + .add-form { margin-top: 1rem; }
 .hint { font-weight: 400; font-size: 0.9rem; color: var(--ink-soft); }
 
+.pages { display: flex; gap: 1.25rem; margin-top: 1rem; color: var(--ink-soft); }
+
 /* home page */
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 1rem; margin: 0; }
 .stats div { padding: 1rem; background: #fff; border: 1px solid var(--line); border-radius: 12px; }

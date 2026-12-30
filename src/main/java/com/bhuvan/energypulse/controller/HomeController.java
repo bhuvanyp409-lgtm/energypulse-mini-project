@@ -3,6 +3,8 @@ package com.bhuvan.energypulse.controller;
 import java.net.URI;
 import java.util.List;
 
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -11,8 +13,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 
 import com.bhuvan.energypulse.dto.HomeRequest;
@@ -31,11 +35,12 @@ public class HomeController {
     }
 
     @GetMapping
-    public List<HomeResponse> list() {
-        return service.list();
+    public ResponseEntity<List<HomeResponse>> list(@RequestParam(required = false) String search, @ParameterObject Pageable pageable) {
+        return PagedList.of(service.list(search, pageable));
     }
 
     @PostMapping
+    @ApiResponse(responseCode = "201", useReturnTypeSchema = true)
     public ResponseEntity<HomeResponse> create(@Valid @RequestBody HomeRequest request) {
         HomeResponse created = service.create(request);
         return ResponseEntity.created(URI.create("/api/homes/" + created.id())).body(created);
@@ -52,6 +57,7 @@ public class HomeController {
     }
 
     @DeleteMapping("/{id}")
+    @ApiResponse(responseCode = "204")
     public ResponseEntity<Void> delete(@PathVariable long id) {
         service.delete(id);
         return ResponseEntity.noContent().build();
