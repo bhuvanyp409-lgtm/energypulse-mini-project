@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+
 import com.bhuvan.energypulse.dto.UploadJobResponse;
 import com.bhuvan.energypulse.service.UploadJobService;
 
@@ -28,6 +30,7 @@ public class UploadJobController {
     }
 
     @PostMapping
+    @ApiResponse(responseCode = "202", useReturnTypeSchema = true)
     public ResponseEntity<UploadJobResponse> submit(@PathVariable long homeId, @RequestParam MultipartFile file)
             throws IOException {
         try (InputStream in = file.getInputStream()) {
