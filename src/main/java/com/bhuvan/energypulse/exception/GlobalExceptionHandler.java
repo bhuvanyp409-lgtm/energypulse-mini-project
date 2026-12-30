@@ -63,8 +63,8 @@ public class GlobalExceptionHandler {
         return respond(HttpStatus.BAD_REQUEST, new ApiError(400, "Some fields need fixing.", fields));
     }
 
-    @ExceptionHandler(InvalidDateRangeException.class)
-    public ResponseEntity<ApiError> badRange(InvalidDateRangeException ex) {
+    @ExceptionHandler({InvalidDateRangeException.class, InvalidPageRequestException.class})
+    public ResponseEntity<ApiError> badQuery(RuntimeException ex) {
         return respond(HttpStatus.BAD_REQUEST, ApiError.of(400, ex.getMessage()));
     }
 

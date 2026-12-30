@@ -51,6 +51,34 @@ class HomePageControllerTest {
     }
 
     @Test
+    void searchShowsOnlyMatchingHomes() throws Exception {
+        mvc.perform(post("/homes").param("name", "My flat").param("city", "Bengaluru"));
+        mvc.perform(post("/homes").param("name", "Shop"));
+
+        mvc.perform(get("/").param("search", "bengal"))
+                .andExpect(content().string(containsString("My flat")))
+                .andExpect(content().string(not(containsString("Shop"))));
+        mvc.perform(get("/").param("search", "castle"))
+                .andExpect(content().string(containsString("No homes match")));
+    }
+
+    @Test
+    void moreThanTwentyHomesAreSplitIntoPages() throws Exception {
+        for (int i = 1; i <= 21; i++) {
+            mvc.perform(post("/homes").param("name", "Flat number " + i));
+        }
+
+        mvc.perform(get("/").param("search", "flat"))
+                .andExpect(content().string(containsString("Page 1 of 2")))
+                .andExpect(content().string(containsString("href=\"/?search=flat&amp;page=1\"")))
+                .andExpect(content().string(not(containsString("Flat number 21"))));
+        mvc.perform(get("/").param("page", "1"))
+                .andExpect(content().string(containsString("Flat number 21")))
+                .andExpect(content().string(containsString("Previous")));
+        mvc.perform(get("/").param("page", "2147483647")).andExpect(redirectedUrl("/"));
+    }
+
+    @Test
     void blankNameShowsTheErrorOnThePage() throws Exception {
         mvc.perform(post("/homes").param("name", "  "))
                 .andExpect(status().isOk())

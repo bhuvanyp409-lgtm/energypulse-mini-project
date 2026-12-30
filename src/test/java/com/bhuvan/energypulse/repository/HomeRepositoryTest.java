@@ -8,6 +8,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.bhuvan.energypulse.config.TestDatabase;
@@ -29,7 +33,37 @@ class HomeRepositoryTest {
         Home house = homes.save(new Home("House", null, NOW));
 
         assertThat(flat.getId()).isLessThan(house.getId());
-        assertThat(homes.findAllByOrderById()).containsSubsequence(flat, house);
+        assertThat(homes.search("", Pageable.unpaged(Sort.by("id")))).containsSubsequence(flat, house);
+    }
+
+    @Test
+    void searchLooksInNameAndCityAndIgnoresCase() {
+        Home flat = homes.save(new Home("Lake flat", "Mysuru", NOW));
+        Home house = homes.save(new Home("House", "LAKEtown", NOW));
+        homes.save(new Home("Shop", null, NOW));
+
+        assertThat(homes.search("lake", Pageable.unpaged(Sort.by("id")))).containsExactly(flat, house);
+    }
+
+    @Test
+    void percentAndUnderscoreAreOrdinaryCharactersInASearch() {
+        Home sale = homes.save(new Home("50% flat", null, NOW));
+        homes.save(new Home("Flat 50", null, NOW));
+
+        assertThat(homes.search("50%", Pageable.unpaged())).containsExactly(sale);
+        assertThat(homes.search("t_5", Pageable.unpaged())).isEmpty();
+    }
+
+    @Test
+    void aPageKnowsTheTotal() {
+        for (String name : new String[] {"Block A", "Block B", "Block C"}) {
+            homes.save(new Home(name, null, NOW));
+        }
+
+        Page<Home> page = homes.search("block", PageRequest.of(1, 2, Sort.by("name").descending()));
+
+        assertThat(page).extracting(Home::getName).containsExactly("Block A");
+        assertThat(page.getTotalElements()).isEqualTo(3);
     }
 
     @Test

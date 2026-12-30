@@ -2,10 +2,12 @@ package com.bhuvan.energypulse.service;
 
 import java.time.Clock;
 import java.time.temporal.ChronoUnit;
-import java.util.List;
+import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +21,9 @@ import com.bhuvan.energypulse.repository.HomeRepository;
 public class HomeService {
 
     private static final Logger log = LoggerFactory.getLogger(HomeService.class);
+
+    private static final Map<String, String> SORTABLE =
+            Map.of("id", "id", "name", "name", "city", "city", "createdAt", "createdAt");
 
     private final HomeRepository repository;
     private final Clock clock;
@@ -36,8 +41,10 @@ public class HomeService {
         return HomeResponse.from(home);
     }
 
-    public List<HomeResponse> list() {
-        return repository.findAllByOrderById().stream().map(HomeResponse::from).toList();
+    /** search looks in names and cities. Null or blank finds every home. */
+    public Page<HomeResponse> list(String search, Pageable pageable) {
+        return repository.search(search == null ? "" : search.trim(), Paging.resolve(pageable, SORTABLE, "id"))
+                .map(HomeResponse::from);
     }
 
     public HomeResponse get(long id) {

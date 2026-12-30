@@ -59,6 +59,30 @@ class HomeControllerTest {
     }
 
     @Test
+    void homesCanBeSearchedSortedAndPaged() throws Exception {
+        createHome("{\"name\": \"Flat\", \"city\": \"Mysuru\"}");
+        createHome("{\"name\": \"Shop\", \"city\": \"Pune\"}");
+        createHome("{\"name\": \"Attic\", \"city\": \"Mysuru\"}");
+
+        mvc.perform(get("/api/homes").param("search", "mysuru").param("sort", "name").param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-Total-Count", "2"))
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].name").value("Attic"));
+        mvc.perform(get("/api/homes").param("search", "mysuru").param("sort", "name").param("size", "1")
+                        .param("page", "1"))
+                .andExpect(jsonPath("$[0].name").value("Flat"));
+    }
+
+    @Test
+    void unknownSortIs400() throws Exception {
+        mvc.perform(get("/api/homes").param("sort", "readings"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message")
+                        .value("Can't sort by 'readings'. Use one of: city, createdAt, id, name."));
+    }
+
+    @Test
     void blankNameIsRejectedWithFieldMessage() throws Exception {
         mvc.perform(post("/api/homes").contentType(MediaType.APPLICATION_JSON).content("{\"name\": \"  \"}"))
                 .andExpect(status().isBadRequest())
