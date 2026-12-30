@@ -20,6 +20,7 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.Pageable;
 
 import com.bhuvan.energypulse.config.UploadConfig;
 import com.bhuvan.energypulse.dto.CsvUploadResponse;
@@ -105,8 +106,8 @@ class UploadJobServiceTest {
         assertThat(firstDone.result()).isEqualTo(new CsvUploadResponse(flat, 20_000, 0, 0, 20_000));
         assertThat(waitFor(service, second).result())
                 .isEqualTo(new CsvUploadResponse(house, 30_000, 0, 0, 30_000));
-        assertThat(readings.list(flat, null, null)).hasSize(20_000).allMatch(r -> r.kw() == 0.5);
-        assertThat(readings.list(house, null, null)).hasSize(30_000).allMatch(r -> r.kw() == 1.5);
+        assertThat(readings.list(flat, null, null, Pageable.unpaged()).getContent()).hasSize(20_000).allMatch(r -> r.kw() == 0.5);
+        assertThat(readings.list(house, null, null, Pageable.unpaged()).getContent()).hasSize(30_000).allMatch(r -> r.kw() == 1.5);
     }
 
     @Test
@@ -120,7 +121,7 @@ class UploadJobServiceTest {
         CsvUploadResponse b = waitFor(service, second).result();
         assertThat(a.added() + b.added()).isEqualTo(30_000);
         assertThat(a.replaced() + b.replaced()).isEqualTo(10_000);
-        assertThat(readings.list(flat, null, null)).hasSize(30_000);
+        assertThat(readings.list(flat, null, null, Pageable.unpaged()).getContent()).hasSize(30_000);
     }
 
     @Test
@@ -134,7 +135,7 @@ class UploadJobServiceTest {
         assertThat(job.status()).isEqualTo(UploadStatus.FAILED);
         assertThat(job.error()).isEqualTo("Line 3: the power 'lots' isn't a number.");
         assertThat(job.result()).isNull();
-        assertThat(readings.list(flat, null, null)).isEmpty();
+        assertThat(readings.list(flat, null, null, Pageable.unpaged()).getContent()).isEmpty();
     }
 
     @Test

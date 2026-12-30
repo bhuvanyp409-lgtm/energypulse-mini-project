@@ -11,6 +11,7 @@ import java.time.Clock;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.Pageable;
 
 import com.bhuvan.energypulse.dto.CsvUploadResponse;
 import com.bhuvan.energypulse.dto.HomeRequest;
@@ -46,7 +47,7 @@ class CsvUploadServiceTest {
                 file("2025-01-01 00:00,0.7\n2025-01-01 00:15,0.6\n2025-01-01 00:30,?\n"));
 
         assertThat(result).isEqualTo(new CsvUploadResponse(flat, 1, 1, 1, 2));
-        assertThat(readings.list(flat, null, null).get(0).kw()).isEqualTo(0.7);
+        assertThat(readings.list(flat, null, null, Pageable.unpaged()).getContent().get(0).kw()).isEqualTo(0.7);
     }
 
     @Test
@@ -54,7 +55,7 @@ class CsvUploadServiceTest {
         assertThatThrownBy(() -> service.upload(flat, file("2025-01-01 00:00,0.5\n2025-01-01 00:15,oops\n")))
                 .isInstanceOf(CsvFormatException.class);
 
-        assertThat(readings.list(flat, null, null)).isEmpty();
+        assertThat(readings.list(flat, null, null, Pageable.unpaged()).getContent()).isEmpty();
     }
 
     @Test

@@ -45,7 +45,7 @@ class RestartTest {
 
         try (ConfigurableApplicationContext app = start(url)) {
             assertThat(app.getBean(HomeService.class).list(null, Pageable.unpaged())).containsExactly(saved);
-            assertThat(app.getBean(ReadingService.class).list(saved.id(), null, null))
+            assertThat(app.getBean(ReadingService.class).list(saved.id(), null, null, Pageable.unpaged()).getContent())
                     .containsExactly(new ReadingResponse(time, 1.25));
         }
     }

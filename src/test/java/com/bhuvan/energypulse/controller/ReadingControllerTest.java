@@ -99,6 +99,43 @@ class ReadingControllerTest {
     }
 
     @Test
+    void readingsCanBeSortedAndPagedWithoutRepeats() throws Exception {
+        postReadings(1, """
+                [ {"timestamp": "2025-01-01T00:00", "kw": 1}, {"timestamp": "2025-01-01T01:00", "kw": 5},
+                  {"timestamp": "2025-01-01T02:00", "kw": 1}, {"timestamp": "2025-01-01T03:00", "kw": 1} ]""");
+
+        mvc.perform(get("/api/homes/1/readings").param("sort", "kw,desc").param("size", "2"))
+                .andExpect(header().string("X-Total-Count", "4"))
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].kw").value(5.0))
+                .andExpect(jsonPath("$[1].timestamp").value("2025-01-01T00:00:00"));
+        mvc.perform(get("/api/homes/1/readings").param("sort", "kw,desc").param("size", "2").param("page", "1"))
+                .andExpect(jsonPath("$[0].timestamp").value("2025-01-01T02:00:00"))
+                .andExpect(jsonPath("$[1].timestamp").value("2025-01-01T03:00:00"));
+    }
+
+    @Test
+    void oneHundredReadingsAPageUnlessAskedAndNeverOverAThousand() throws Exception {
+        LocalDateTime start = LocalDateTime.parse("2025-01-01T00:00");
+        postReadings(1, IntStream.range(0, 1100)
+                .mapToObj(i -> "{\"timestamp\": \"" + start.plusMinutes(i) + "\", \"kw\": 1}")
+                .collect(Collectors.joining(",", "[", "]")));
+
+        mvc.perform(get("/api/homes/1/readings"))
+                .andExpect(header().string("X-Total-Count", "1100"))
+                .andExpect(jsonPath("$", hasSize(100)));
+        mvc.perform(get("/api/homes/1/readings").param("size", "5000")).andExpect(jsonPath("$", hasSize(1000)));
+    }
+
+    @Test
+    void unknownSortAndImpossiblePageAre400() throws Exception {
+        mvc.perform(get("/api/homes/1/readings").param("sort", "home.name"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Can't sort by 'home.name'. Use one of: kw, timestamp."));
+        mvc.perform(get("/api/homes/1/readings").param("page", "2147483647")).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void reversedRangeIs400() throws Exception {
         mvc.perform(get("/api/homes/1/readings").param("from", "2025-03-01").param("to", "2025-01-01"))
                 .andExpect(status().isBadRequest())
