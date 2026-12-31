@@ -2,6 +2,14 @@
 
 Newest first.
 
+## Linear regression scores
+
+**Added**
+- `POST /api/homes/{id}/model` trains a model on the home's readings, and `GET` shows its scores. The home page has a button for it.
+- The model predicts kW from the hour, month, weekday and the average of the hour before.
+- R², MAE and RMSE come from the 20% of readings it wasn't trained on, and are stored for each home.
+- Training needs at least 200 readings that have another reading in the hour before them.
+
 ## Pages, sorting, search and API docs
 
 **Added**
