@@ -11,6 +11,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.stream.IntStream;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +25,8 @@ import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.bhuvan.energypulse.config.TestDatabase;
+import com.bhuvan.energypulse.model.MeterReading;
+import com.bhuvan.energypulse.repository.ReadingRepository;
 
 @SpringBootTest
 @Import(TestDatabase.class)
@@ -30,6 +36,8 @@ class HomeDetailPageControllerTest {
 
     @Autowired
     private MockMvc mvc;
+    @Autowired
+    private ReadingRepository readings;
 
     @BeforeEach
     void aHome() throws Exception {
@@ -97,6 +105,51 @@ class HomeDetailPageControllerTest {
     @Test
     void unknownHomeGoesBackToTheList() throws Exception {
         mvc.perform(get("/homes/42"))
+                .andExpect(redirectedUrl("/"))
+                .andExpect(flash().attribute("error", "That home doesn't exist any more."));
+    }
+
+    @Test
+    void trainingShowsTheScores() throws Exception {
+        LocalDateTime start = LocalDateTime.parse("2025-01-01T00:00");
+        List<MeterReading> hourly = IntStream.range(0, 300)
+                .mapToObj(i -> new MeterReading(start.plusHours(i), i % 24 < 18 ? 0.5 : 2)).toList();
+        readings.saveAll(1, hourly);
+        assertThat(page()).contains("Train model").doesNotContain("Linear regression");
+
+        mvc.perform(post("/homes/1/model"))
+                .andExpect(redirectedUrl("/homes/1"))
+                .andExpect(flash().attribute("message", "Model trained."));
+
+        assertThat(page()).contains("Linear regression", "60 readings", "Train again");
+    }
+
+    @Test
+    void constantReadingsHaveNoR2() throws Exception {
+        LocalDateTime start = LocalDateTime.parse("2025-01-01T00:00");
+        readings.saveAll(1, IntStream.range(0, 300)
+                .mapToObj(i -> new MeterReading(start.plusHours(i), 0)).toList());
+
+        mvc.perform(post("/homes/1/model")).andExpect(flash().attribute("message", "Model trained."));
+
+        assertThat(page()).containsPattern("Linear regression</td>\\s*<td class=\"num\">None</td>");
+    }
+
+    @Test
+    void tooFewReadingsToTrainShowsAnError() throws Exception {
+        addReading("2025-01-01T08:00", "0.5");
+
+        mvc.perform(post("/homes/1/model"))
+                .andExpect(redirectedUrl("/homes/1"))
+                .andExpect(flash().attribute("error", containsString("at least 200")));
+
+        mvc.perform(get("/homes/1").flashAttr("error", "Too few readings"))
+                .andExpect(content().string(containsString("Too few readings")));
+    }
+
+    @Test
+    void trainingAnUnknownHomeGoesBackToTheList() throws Exception {
+        mvc.perform(post("/homes/42/model"))
                 .andExpect(redirectedUrl("/"))
                 .andExpect(flash().attribute("error", "That home doesn't exist any more."));
     }
