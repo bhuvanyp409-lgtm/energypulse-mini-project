@@ -6,7 +6,7 @@
 
 EnergyPulse takes the readings from a home's smart meter and shows when it uses the most power, how that changes over the week and the year, and what counts as high demand for that home. Costs, forecasts and unusual-reading alerts are planned.
 
-**Status:** homes, meter readings, CSV upload (large files in the background), the usage overview and a page with each home's daily pattern work. Homes and readings are kept in PostgreSQL. An upload saves completely or not at all. Lists can be paged, sorted and searched, and the API has Swagger docs. Next is forecasting. See the [roadmap](docs/ROADMAP.md) and [changelog](CHANGELOG.md).
+**Status:** homes, meter readings, CSV upload (large files in the background), the usage overview and a page with each home's daily pattern work. Homes and readings are kept in PostgreSQL. An upload saves completely or not at all. Lists can be paged, sorted and searched, and the API has Swagger docs. A linear regression model can be trained and scored for each home. Next is a better model and forecasts. See the [roadmap](docs/ROADMAP.md) and [changelog](CHANGELOG.md).
 
 ## Run it
 
@@ -43,7 +43,7 @@ Thymeleaf and plain CSS, no JavaScript.
 | Page | What it does |
 |---|---|
 | `/` | List your homes, search them, add one, delete one |
-| `/homes/{id}` | A home's average use by hour as a chart, its busiest and quietest hour, weekdays and weekends |
+| `/homes/{id}` | A home's average use by hour as a chart, its busiest and quietest hour, weekdays and weekends; train its model and see the scores |
 | `/homes/{id}/readings` | A home's readings in a table, filtered by date and sorted by time or kW; upload a CSV file or add one reading |
 | `/homes/{id}/uploads/{uploadId}` | Progress and result of a large CSV upload (1 MB or more) |
 
@@ -64,6 +64,8 @@ With the app running, http://localhost:8080/swagger-ui.html lists every endpoint
 | GET | `/api/homes/{id}/uploads/{uploadId}` | Its status (`QUEUED`, `RUNNING`, `DONE`, `FAILED`), percent read, and result or error | 200 / 404 |
 | GET | `/api/homes/{id}/readings?from=2025-01-01&to=2025-01-31` | Readings, oldest first; `from` and `to` are optional whole days | 200 / 400 / 404 |
 | GET | `/api/homes/{id}/overview` | Average kW by hour and by month, busiest and quietest hour, weekday vs weekend, daily kWh, demand levels | 200 / 404 |
+| POST | `/api/homes/{id}/model` | Train the home's model on its readings and return the scores | 200 / 404 / 409 |
+| GET | `/api/homes/{id}/model` | R², MAE and RMSE from the last training; empty before the first | 200 / 404 |
 
 Both lists also take `page` (from 0), `size` (100 unless given, at most 1,000) and `sort`, such as `sort=kw,desc`. Homes sort by `id`, `name`, `city` or `createdAt`, readings by `timestamp` or `kw`. The `X-Total-Count` header has the number of matches on all pages.
 
@@ -100,7 +102,7 @@ browser ──► controller ──► service ──► repository
 ```
 src/main/java/com/bhuvan/energypulse/
 ├── controller/    JSON API and web pages
-├── service/       rules, averages, CSV parsing
+├── service/       rules, averages, CSV parsing, model training
 ├── repository/    storage
 ├── model/         homes, readings, upload jobs
 ├── dto/           request, response and form classes
@@ -113,7 +115,7 @@ src/main/resources/db/migration/    PostgreSQL tables, created by Flyway
 
 ## Tech
 
-Java 17, Spring Boot 4.2, Spring MVC, Java Streams, Thymeleaf, HTML and CSS, PostgreSQL, Flyway, Spring Data JPA, springdoc, Maven, Bean Validation, JUnit 5, AssertJ, MockMvc.
+Java 17, Spring Boot 4.2, Spring MVC, Java Streams, Thymeleaf, HTML and CSS, PostgreSQL, Flyway, Spring Data JPA, Smile (machine learning), springdoc, Maven, Bean Validation, JUnit 5, AssertJ, MockMvc.
 
 ## License
 

@@ -50,7 +50,7 @@ class ApiDocsTest {
         Set<String> documented = new TreeSet<>();
         paths.forEach((path, methods) -> methods.keySet().forEach(method -> documented.add(method + " " + path)));
 
-        assertThat(documented).hasSizeGreaterThanOrEqualTo(11).isEqualTo(expected);
+        assertThat(documented).hasSizeGreaterThanOrEqualTo(13).isEqualTo(expected);
     }
 
     @Test
