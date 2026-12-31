@@ -20,6 +20,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.bhuvan.energypulse.config.TestDatabase;
@@ -29,6 +30,7 @@ import com.bhuvan.energypulse.repository.HomeRepository;
 @SpringBootTest
 @Import(TestDatabase.class)
 @AutoConfigureMockMvc
+@DirtiesContext
 class ModelControllerTest {
 
     @Autowired

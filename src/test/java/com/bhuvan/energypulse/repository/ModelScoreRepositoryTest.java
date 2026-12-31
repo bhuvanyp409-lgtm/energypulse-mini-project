@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.test.annotation.DirtiesContext;
 
 import com.bhuvan.energypulse.config.TestDatabase;
 import com.bhuvan.energypulse.model.ForecastModel;
@@ -20,6 +21,7 @@ import com.bhuvan.energypulse.service.HomeService;
 
 @SpringBootTest
 @Import(TestDatabase.class)
+@DirtiesContext
 class ModelScoreRepositoryTest {
 
     private static final ModelScore SCORE = new ModelScore(ForecastModel.LINEAR_REGRESSION, 800, 200, 0.5, 0.1, 0.2,
