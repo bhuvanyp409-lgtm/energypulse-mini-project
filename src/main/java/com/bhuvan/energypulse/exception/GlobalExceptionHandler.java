@@ -33,6 +33,11 @@ public class GlobalExceptionHandler {
         return respond(HttpStatus.NOT_FOUND, ApiError.of(404, ex.getMessage()));
     }
 
+    @ExceptionHandler(NotEnoughReadingsException.class)
+    public ResponseEntity<ApiError> notEnoughReadings(NotEnoughReadingsException ex) {
+        return respond(HttpStatus.CONFLICT, ApiError.of(409, ex.getMessage()));
+    }
+
     @ExceptionHandler(UploadQueueFullException.class)
     public ResponseEntity<ApiError> queueFull(UploadQueueFullException ex) {
         return respond(HttpStatus.SERVICE_UNAVAILABLE, ApiError.of(503, ex.getMessage()));
