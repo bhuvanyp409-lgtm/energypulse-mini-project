@@ -2,7 +2,8 @@ package com.bhuvan.energypulse.model;
 
 public enum ForecastModel {
 
-    LINEAR_REGRESSION("Linear regression");
+    LINEAR_REGRESSION("Linear regression"),
+    GRADIENT_BOOSTING("Gradient boosting");
 
     private final String label;
 

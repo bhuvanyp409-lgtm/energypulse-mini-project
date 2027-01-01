@@ -121,7 +121,7 @@ class HomeDetailPageControllerTest {
                 .andExpect(redirectedUrl("/homes/1"))
                 .andExpect(flash().attribute("message", "Model trained."));
 
-        assertThat(page()).contains("Linear regression", "60 readings", "Train again");
+        assertThat(page()).contains("Linear regression", "Gradient boosting", "60 readings", "Train again");
     }
 
     @Test
@@ -152,5 +152,32 @@ class HomeDetailPageControllerTest {
         mvc.perform(post("/homes/42/model"))
                 .andExpect(redirectedUrl("/"))
                 .andExpect(flash().attribute("error", "That home doesn't exist any more."));
+    }
+
+    @Test
+    void aTrainedHomeShowsForecasts() throws Exception {
+        LocalDateTime start = LocalDateTime.parse("2025-01-01T00:00");
+        readings.saveAll(1, IntStream.range(0, 300).mapToObj(i -> new MeterReading(start.plusHours(i), 0.5)).toList());
+        assertThat(page()).doesNotContain("Show forecast");
+        mvc.perform(post("/homes/1/model"));
+        assertThat(page()).contains("Show forecast").doesNotContain("Whole day");
+
+        mvc.perform(get("/homes/1?date=2027-05-14&hour=19"))
+                .andExpect(content().string(containsString("14 May 2027, 19:00")))
+                .andExpect(content().string(containsString("0.5 kW")))
+                .andExpect(content().string(containsString("12.0 kWh")))
+                .andExpect(content().string(containsString("<option value=\"19\" selected=\"selected\">19:00")));
+    }
+
+    @Test
+    void anUntrainedHomeAskedForAForecastSaysToTrainFirst() throws Exception {
+        mvc.perform(get("/homes/1?date=2027-05-14&hour=19"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Train this home&#39;s model first")));
+    }
+
+    @Test
+    void anHourThatDoesNotExistIs400() throws Exception {
+        mvc.perform(get("/homes/1?date=2027-05-14&hour=24")).andExpect(status().isBadRequest());
     }
 }

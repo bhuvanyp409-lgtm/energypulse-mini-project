@@ -2,6 +2,14 @@
 
 Newest first.
 
+## Forecasts
+
+**Added**
+- `GET /api/homes/{id}/forecast?date=&hour=` forecasts the kW for that hour and the kWh for the day. The home page has a form for it.
+- Training now also makes a gradient boosting model from the hour, month and weekday. It's saved with the home and makes the forecasts.
+- Both models are scored on the same readings. On the sample file, R² is 0.67 for gradient boosting and 0.40 for linear regression.
+- Homes trained in an earlier version need training again before they can forecast.
+
 ## Linear regression scores
 
 **Added**

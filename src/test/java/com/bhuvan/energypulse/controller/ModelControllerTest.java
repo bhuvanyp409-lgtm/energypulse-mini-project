@@ -1,5 +1,6 @@
 package com.bhuvan.energypulse.controller;
 
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -59,8 +60,8 @@ class ModelControllerTest {
 
         String trained = mvc.perform(post("/api/homes/{id}/model", flat))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].model").value("LINEAR_REGRESSION"))
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[*].model", containsInAnyOrder("LINEAR_REGRESSION", "GRADIENT_BOOSTING")))
                 .andExpect(jsonPath("$[0].r2").isNumber())
                 .andExpect(jsonPath("$[0].mae").isNumber())
                 .andExpect(jsonPath("$[0].rmse").isNumber())
