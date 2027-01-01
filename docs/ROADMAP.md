@@ -23,7 +23,7 @@ What's done and what's next. Each item is finished when its check passes and the
 ## Forecasting (Smile library)
 
 - [x] Features (hour, month, weekday, previous-hour average), 80/20 split, linear regression baseline with R², MAE, RMSE. *Check:* Scores are stored per home.
-- [ ] Gradient boosting per home; `GET /api/homes/{id}/forecast?date=&hour=`. *Check:* Forecast beats the baseline on held-out data.
+- [x] Gradient boosting per home; `GET /api/homes/{id}/forecast?date=&hour=`. *Check:* Forecast beats the baseline on held-out data.
 - [ ] Anomaly detection with Isolation Forest: `GET /api/homes/{id}/unusual`. *Check:* Unusual readings are flagged on the home page.
 
 ## Security and testing
