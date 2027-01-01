@@ -20,7 +20,7 @@ public class ApiDocsConfig {
         return new OpenAPI().info(new Info()
                 .title("EnergyPulse API")
                 .version("0.1")
-                .description("Homes, meter readings, CSV uploads, usage overviews and forecast model scores."));
+                .description("Homes, meter readings, CSV uploads, usage overviews, forecast model scores and forecasts."));
     }
 
     /** springdoc lists file uploads as JSON unless the mapping says what it consumes. */

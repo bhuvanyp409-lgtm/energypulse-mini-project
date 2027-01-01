@@ -11,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.method.ParameterErrors;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -33,8 +34,8 @@ public class GlobalExceptionHandler {
         return respond(HttpStatus.NOT_FOUND, ApiError.of(404, ex.getMessage()));
     }
 
-    @ExceptionHandler(NotEnoughReadingsException.class)
-    public ResponseEntity<ApiError> notEnoughReadings(NotEnoughReadingsException ex) {
+    @ExceptionHandler({NotEnoughReadingsException.class, ModelNotTrainedException.class})
+    public ResponseEntity<ApiError> notReady(RuntimeException ex) {
         return respond(HttpStatus.CONFLICT, ApiError.of(409, ex.getMessage()));
     }
 
@@ -102,6 +103,11 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiError> unreadable(HttpMessageNotReadableException ex) {
         return respond(HttpStatus.BAD_REQUEST, ApiError.of(400,
                 "Couldn't read the JSON. Check the brackets and quotes, and write times like 2025-01-01T00:15."));
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ApiError> missingParameter(MissingServletRequestParameterException ex) {
+        return respond(HttpStatus.BAD_REQUEST, ApiError.of(400, "Add '" + ex.getParameterName() + "' to the address."));
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
