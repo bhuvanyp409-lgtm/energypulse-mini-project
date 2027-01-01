@@ -85,8 +85,9 @@
 
     <section th:if="${overview.readings > 0}">
       <h2>Forecast model</h2>
-      <p class="note">Predicts kW from the hour, month, weekday and the average of the hour before.
-        It trains on 80% of the readings and is scored on the other 20%.</p>
+      <p class="note">Gradient boosting makes the forecasts, from the hour, month and weekday. The linear regression,
+        which also uses the average of the hour before, is there to compare it with.
+        Both train on 80% of the readings and are scored on the other 20%.</p>
       <table class="readings" th:unless="${scores.isEmpty()}">
         <thead>
           <tr><th scope="col">Model</th><th scope="col" class="num">R²</th><th scope="col" class="num">MAE (kW)</th>
@@ -107,6 +108,26 @@
       <form th:action="@{/homes/{id}/model(id=${home.id})}" method="post">
         <button type="submit" th:text="${scores.isEmpty()} ? 'Train model' : 'Train again'">Train model</button>
       </form>
+    </section>
+
+    <section id="forecast" th:if="${canForecast}">
+      <h2>Forecast</h2>
+      <form class="filter-form" th:action="@{/homes/{id}(id=${home.id})} + '#forecast'" method="get">
+        <label><span>Date</span><input type="date" name="date" required th:value="${date}"></label>
+        <label><span>Hour</span>
+          <select name="hour">
+            <option th:each="h : ${#numbers.sequence(0, 23)}" th:value="${h}" th:selected="${h == hour}"
+                    th:text="${#numbers.formatInteger(h, 2)} + ':00'">00:00</option>
+          </select>
+        </label>
+        <button type="submit">Show forecast</button>
+      </form>
+      <dl class="stats" th:if="${forecast}">
+        <div><dt th:text="${#temporals.format(forecast.date, 'd MMM yyyy')} + ', ' + ${#numbers.formatInteger(forecast.hour, 2)} + ':00'">1 Jan 2025, 19:00</dt>
+          <dd th:text="${forecast.kw} + ' kW'">1.2 kW</dd></div>
+        <div><dt>Whole day</dt><dd th:text="${forecast.dailyKwh} + ' kWh'">14 kWh</dd></div>
+        <div><dt>Average miss</dt><dd th:text="${forecast.mae} + ' kW'">0.2 kW</dd></div>
+      </dl>
     </section>
   </main>
 </body>
