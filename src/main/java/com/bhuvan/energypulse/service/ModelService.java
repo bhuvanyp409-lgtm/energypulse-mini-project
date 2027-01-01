@@ -42,15 +42,15 @@ public class ModelService {
         if (rows.size() < MIN_ROWS) {
             throw new NotEnoughReadingsException(rows.size(), MIN_ROWS);
         }
-        ModelScore score = trainer.linearRegression(rows);
+        List<ModelScore> trained = trainer.train(rows).scores();
         try {
-            scores.save(homeId, score);
+            trained.forEach(score -> scores.save(homeId, score));
         } catch (DataIntegrityViolationException e) {
             // The home may have been deleted during training.
             homes.requireHome(homeId);
             throw e;
         }
-        log.info("Trained {} for home {} on {} rows", score.model(), homeId, score.trainRows());
+        log.info("Trained the models for home {} on {} rows", homeId, trained.get(0).trainRows());
         return scores(homeId);
     }
 
